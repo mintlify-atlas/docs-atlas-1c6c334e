@@ -1,0 +1,147 @@
+---
+title: "Linux"
+description: "Set up the EOS Plugin for Unity on Linux, including Ubuntu environment configuration, Unity Hub installation, and Easy Anti-Cheat support."
+---
+
+The EOS Plugin supports Linux standalone builds with full authentication and Easy Anti-Cheat (EAC) support. The Social Overlay is not available on Linux.
+
+## Supported distribution
+
+Ubuntu 18.04 LTS is the officially supported Linux distribution for development and testing. Other distributions may work but are not tested.
+
+## Automated setup
+
+A setup script is provided to handle most of the environment configuration steps. Run it from the repository root:
+
+```bash
+./tools/scripts/setup-linux.sh
+```
+
+After running the script, continue to the [Configure SSH access to GitHub](#step-3-configure-ssh-access-to-github) section below.
+
+## Manual setup
+
+<Steps>
+  <Step title="Install build essentials">
+    Update system packages and install the required development tools:
+
+    ```bash
+    sudo apt-get update
+    sudo apt-get upgrade -y
+    sudo apt-get install build-essential -y
+    ```
+  </Step>
+  <Step title="Install Unity Hub">
+    Add the Unity repository and install Unity Hub:
+
+    ```bash
+    wget -qO - https://hub.unity3d.com/linux/keys/public | \
+      gpg --dearmor | \
+      sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
+
+    sudo sh -c 'echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] \
+      https://hub.unity3d.com/linux/repos/deb stable main" \
+      > /etc/apt/sources.list.d/unityhub.list'
+
+    sudo apt update
+    sudo apt-get install unityhub
+    ```
+  </Step>
+  <Step title="Configure SSH access to GitHub">
+    1. [Generate a new SSH key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
+    2. [Add the key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
+    3. Verify the connection:
+
+       ```bash
+       sudo ssh -T git@github.com
+       ```
+
+    You should see a message confirming your username.
+  </Step>
+  <Step title="Clone the repository">
+    Use the SSH format to clone — the HTTPS format will fail for repositories that require SSH access:
+
+    ```bash
+    git clone git@github.com:EOS-Contrib/eos_plugin_for_unity_restricted
+    ```
+
+    After cloning, pull the LFS files:
+
+    ```bash
+    git lfs pull
+    ```
+
+    <Note>
+    Install the latest version of `git` from source rather than using `apt`, as the apt version may not include `git-lfs`. See [Install Git on Ubuntu](https://itsfoss.com/install-git-ubuntu/) for a guide.
+    </Note>
+  </Step>
+  <Step title="Configure the Unity project for Linux">
+    Once Unity is open with the project:
+
+    1. Go to **File → Build Settings** and switch the platform to **Dedicated Server**.
+    2. Click **Player Settings**.
+    3. Navigate to **EOS Plugin → Advanced → EOS Automated Test Settings**.
+    4. Set the **Test Server Directory** field to your `Builds/Server` directory.
+  </Step>
+</Steps>
+
+## Easy Anti-Cheat on Linux
+
+EAC is supported on Linux as part of the automated build integration. The plugin configures the EAC bootstrapper during the build process.
+
+To enable EAC:
+
+1. Go to **EOS Plugin → Configuration** and check **Use EAC**.
+2. Set the **Path to EAC private key** and **Path to EAC Certificate** to the keys from the EOS Developer Portal.
+3. Optionally set **Path to EAC splash image** to an 800×450 PNG.
+
+See the [Anti-Cheat guide](/guides/anti-cheat) for the complete setup walkthrough.
+
+## Using Hyper-V for Linux development on Windows
+
+If you are developing on a Windows machine, you can run the Linux build environment inside a Hyper-V virtual machine.
+
+<Steps>
+  <Step title="Enable Hyper-V">
+    Press the Windows key and search for **Turn Windows features on or off**. Enable all Hyper-V options.
+
+    If the options are greyed out, enable CPU virtualization in your BIOS.
+  </Step>
+  <Step title="Create a virtual network switch">
+    Open **Hyper-V Manager → Virtual Switch Manager**, create a new **External** switch named "Default Switch", and check **Allow management operating system to share this network adapter**.
+  </Step>
+  <Step title="Disable Enhanced Session">
+    In **Hyper-V Manager → Hyper-V Settings**, disable **Use enhanced session mode**. Enhanced Session does not work correctly with Ubuntu.
+  </Step>
+  <Step title="Create the Ubuntu VM">
+    In Hyper-V Manager, click **Quick Create** and select **Ubuntu 18.04 LTS**. Expand the virtual disk to at least 40 GB before starting the installation.
+  </Step>
+</Steps>
+
+### Expanding the virtual disk if you run out of space
+
+If you run out of disk space in Hyper-V, expand the virtual disk and then resize the partition from within Ubuntu:
+
+```bash
+sudo apt install cloud-guest-utils
+
+# Replace /dev/sda1 with your partition name (find it with sudo fdisk -l)
+sudo growpart /dev/sda 1
+sudo resize2fs /dev/sda1
+```
+
+## Authentication on Linux
+
+Linux supports the same authentication methods as Windows and macOS.
+
+| Login type | Supported |
+|---|---|
+| Account Portal | Yes |
+| Persistent Auth | Yes |
+| External Auth (Steam) | Yes |
+| Exchange Code (EGS) | Yes |
+| Dev Auth | Yes (development only) |
+
+## Known limitations
+
+- **Social Overlay** is not supported on Linux.

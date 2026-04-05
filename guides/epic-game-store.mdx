@@ -1,0 +1,80 @@
+---
+title: "Epic Games Store"
+description: "Publish and launch your game on the Epic Games Store, including Exchange Code login, sandbox and deployment overrides, and Ecom integration."
+---
+
+## Overview
+
+When you publish your game on the Epic Games Store (EGS), the plugin provides integration for:
+
+- **Exchange Code login** — authenticate players launched from the Epic Games Launcher
+- **Sandbox and deployment overrides** — test different EGS environments at runtime
+- **Ecommerce (Ecom) overlay** — in-game store UI powered by EGS entitlements
+
+<Note>
+  Windows builds distributed through the Epic Games Store require players to launch the game via `EOSBootstrapper.exe`, not the game binary directly. The bootstrapper installs the EOS overlay and passes launcher arguments to the game process.
+</Note>
+
+---
+
+## Sandbox and deployment ID overrides
+
+At runtime, you can override the sandbox and deployment IDs using command-line arguments. This is useful for testing staging or development environments without changing your Unity project configuration.
+
+| Argument | Description |
+|---|---|
+| `-epicsandboxid=<id>` | Override the sandbox ID at launch |
+| `-epicdeploymentid=<id>` | Override the deployment ID at launch |
+
+**Example launch command:**
+
+```bash
+EOSBootstrapper.exe -epicsandboxid=abc123 -epicdeploymentid=def456
+```
+
+### Sandbox deployment overrides
+
+When using `-epicsandboxid`, you can define which deployment ID to use for each sandbox by adding **Sandbox Deployment Overrides** in the plugin config editor. These pairs map a sandbox ID to a specific deployment ID, and the override is applied automatically when the matching sandbox is active.
+
+---
+
+## Exchange Code login
+
+When a player launches your game from the Epic Games Launcher, the launcher injects an exchange code as a command-line argument. Use `GetCommandLineArgsFromEpicLauncher()` to retrieve it:
+
+```csharp
+EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+    loginType,
+    null, // Intended for UserID, but is unused for Exchange Code login
+    // The exchange code itself, passed as login token
+    EOSManager.Instance.GetCommandLineArgsFromEpicLauncher().authPassword, 
+    StartLoginWithLoginTypeAndTokenCallback);
+```
+
+Exchange Code login is only valid for desktop platforms (Windows, macOS, Linux) and only when the game is launched by the Epic Games Launcher. It is not available on mobile or console platforms.
+
+See the [Authentication](/guides/authentication) guide for the full login flow.
+
+---
+
+## Ecommerce (Ecom) overlay
+
+The Ecom API provides access to Epic Games Store entitlements and the in-game store UI. The Ecom interface works through the Social Overlay — the EOS SDK does not block access to the interface directly, but the store UI requires the overlay to be active.
+
+<Warning>
+  On platforms where the Social Overlay is not supported (mobile, console, Unity Editor), the Ecom API's UI features are not usable. Attempting to open the store overlay on these platforms will have no effect. See the [Social Overlay](/guides/social-overlay) guide for platform support details.
+</Warning>
+
+---
+
+## Mobile EGS (closed beta)
+
+Epic Games Store support on mobile platforms (iOS and Android) is currently in closed beta. If you are part of the beta program, refer to Epic's developer documentation for configuration steps specific to mobile EGS publishing.
+
+---
+
+## Related guides
+
+- [Authentication](/guides/authentication) — Exchange Code login details and the full auth flow
+- [Social Overlay](/guides/social-overlay) — Overlay installation and platform requirements
+- [Steam Integration](/guides/steam-integration) — Disabling Steam when publishing to EGS

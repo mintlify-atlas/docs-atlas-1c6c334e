@@ -1,0 +1,143 @@
+---
+title: "Easy Anti-Cheat"
+description: "Configure and test Easy Anti-Cheat (EAC) for Windows, Mac, and Linux builds using the EOS Plugin for Unity."
+---
+
+## Overview
+
+The EOS Plugin automates EAC installation as part of the build process for Windows, Mac, and Linux. Once configured, EAC is bundled into your build and launched via `EOSBootstrapper.exe` rather than the game binary directly.
+
+EAC in the EOS ecosystem provides:
+- **Client protection** — prevents modification of game files at runtime
+- **File integrity checking** — detects unauthorized changes to hashed game files
+- **Peer-to-peer anti-cheat** — optional EAC messaging between lobby peers
+
+---
+
+## Prerequisites
+
+Before configuring EAC in Unity, complete these steps in the Epic Developer Portal:
+
+<Steps>
+  <Step title="Enable EAC modules">
+    [Enable EAC modules](https://dev.epicgames.com/docs/game-services/anti-cheat/using-anti-cheat#set-up-update-and-revert-your-client-module) for your target platforms and [activate client protection](https://dev.epicgames.com/docs/game-services/anti-cheat/using-anti-cheat#anti-cheat-service-configuration-in-developer-portal) for your product.
+  </Step>
+  <Step title="Enable the Anti-Cheat interface in your client policy">
+    In the Developer Portal, open your product's [client credentials](https://dev.epicgames.com/docs/dev-portal/client-credentials#policies) and ensure the **Anti-Cheat** interface is enabled in the client policy.
+  </Step>
+  <Step title="Download your EAC integrity keys">
+    [Download your integrity keys](https://dev.epicgames.com/docs/game-services/anti-cheat/using-anti-cheat#configure-your-integrity-tool) from the Developer Portal. Store the private key securely — making it public allows players to bypass client protection.
+  </Step>
+</Steps>
+
+---
+
+## Configuration in Unity
+
+<Steps>
+  <Step title="Open the plugin configuration">
+    In Unity, go to **EOS Plugin → Configuration**. EAC settings are listed under the **EOS Plugin** subheader.
+  </Step>
+  <Step title="Enable EAC build steps">
+    Check the **Use EAC** toggle to enable EAC as part of the build process.
+  </Step>
+  <Step title="Set key paths">
+    - Set **Path to EAC private key** to the private key file you downloaded.
+    - Set **Path to EAC Certificate** to the public certificate file you downloaded.
+  </Step>
+  <Step title="Set a splash image (recommended)">
+    Set **Path to EAC splash image** to an 800×450 PNG. This image displays in the EAC bootstrapper while the game launches.
+  </Step>
+  <Step title="Optional: customize the integrity tool config">
+    If you want to customize the file integrity configuration:
+    1. Copy the default config from `Packages/Epic Online Services Plugin for Unity/Editor/Standalone/anticheat_integritytool.cfg` to a new location.
+    2. Edit it as needed. Refer to Epic's [integrity tool documentation](https://dev.epicgames.com/docs/game-services/anti-cheat/using-anti-cheat#configure-your-integrity-tool) for the available options.
+    3. Set **Path to EAC Integrity Tool Config** to the new file path.
+
+    If you have downloaded the integrity tool binary yourself, set its path with **Path to EAC Integrity Tool**.
+  </Step>
+</Steps>
+
+<Note>
+  If the integrity tool was configured incorrectly, the Anti-Cheat interface prints a warning message after EOS initialization.
+</Note>
+
+---
+
+## Testing EAC on Windows
+
+To verify that EAC is working correctly, including file integrity detection, follow these steps after building your project with EAC enabled.
+
+<Steps>
+  <Step title="Launch EOSBootstrapper.exe">
+    Run the `EOSBootstrapper.exe` file generated at the root of your build directory. Do not run the game `.exe` directly — EAC requires the bootstrapper.
+  </Step>
+  <Step title="Install EAC service if prompted">
+    If you see a message that EAC is not installed, open an elevated (Administrator) terminal inside the `EasyAntiCheat` directory at the root of your build and run:
+
+    ```bash
+    .\EasyAntiCheat_EOS_Setup.exe install prod-fn
+    ```
+
+    Then launch `EOSBootstrapper.exe` again.
+  </Step>
+  <Step title="Run the game until it fully loads, then close it">
+    Let the game (or the sample project) launch and fully initialize, then close the application. This allows EAC to hash your files.
+  </Step>
+  <Step title="Modify a protected file">
+    Navigate to a file covered by EAC's integrity hashing. If you are using the sample project, add a property to `EOS Unity Plugin - Demo_Data\StreamingAssets\EOS\EpicOnlineServicesConfig.json`:
+
+    ```json
+    {
+      "existing_key": "existing_value",
+      "injected_key": "injected_value"
+    }
+    ```
+  </Step>
+  <Step title="Launch the Lobbies sample and check the log">
+    Open the **Lobbies** sample scene and check the Unity log. You should see an error indicating that the file integrity of the modified file has been violated.
+  </Step>
+</Steps>
+
+---
+
+## Code example: EOSEACLobbyManager
+
+The Lobbies sample demonstrates EAC integration. `EOSEACLobbyManager` initializes the anti-cheat manager and subscribes to integrity violation events:
+
+```csharp
+public EOSEACLobbyManager()
+{
+    EOSManager.Instance.SetLogLevel(LogCategory.AntiCheat, LogLevel.Verbose);
+
+    LobbyManager = EOSManager.Instance.GetOrCreateManager<EOSLobbyManager>();
+    AntiCheatManager = EOSManager.Instance.GetOrCreateManager<EOSAntiCheatClientManager>();
+
+    CurrentLobbyPeers = new HashSet<ProductUserId>(); 
+
+    OutgoingMessageCounters = new Dictionary<ProductUserId, int>();
+    IncomingMessageCounters = new Dictionary<ProductUserId, int>(); 
+
+    if (AntiCheatManager.IsAntiCheatAvailable())
+    {
+        LobbyManager.AddNotifyLobbyChange(OnLobbyChanged);
+        LobbyManager.AddNotifyLobbyUpdate(OnLobbyUpdated);
+        LobbyManager.AddNotifyMemberUpdateReceived(OnMemberUpdated);
+
+        AntiCheatManager.AddNotifyToMessageToPeer(OnMessageToPeer);
+        AntiCheatManager.AddNotifyPeerActionRequired(OnPeerActionRequired);
+        AntiCheatManager.AddNotifyClientIntegrityViolated(OnClientIntegrityViolated);
+    }
+}
+
+/// <summary>
+/// Called when the integrity of the client has been violated according to EAC
+/// </summary>
+/// <param name="data"></param>
+private void OnClientIntegrityViolated(ref OnClientIntegrityViolatedCallbackInfo data)
+{
+    Debug.LogError("EAC Client Integrity Violeted!");
+}
+```
+
+The full implementation is in `Assets/Scripts/EOSEACLobbyManager.cs`.

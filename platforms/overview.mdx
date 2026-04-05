@@ -1,0 +1,88 @@
+---
+title: "Platform support overview"
+description: "A complete list of supported and unsupported platforms for the EOS Plugin for Unity, including target Unity and EOS SDK versions."
+---
+
+The EOS Plugin for Unity supports builds across desktop, mobile, and console platforms. The table below summarises the current support status for every platform.
+
+## Supported platforms
+
+| Platform | Notes |
+|---|---|
+| Windows Standalone (x86 & x64) | Full support including Social Overlay |
+| Universal Windows Platform (x64) | Full support |
+| macOS | Full support including EAC |
+| Linux Standalone | Full support including EAC; Social Overlay not supported |
+| Android | Social Overlay not supported |
+| iOS | Social Overlay not supported |
+| Nintendo Switch | Requires console developer access |
+| Nintendo Switch 2 | Requires console developer access |
+| Xbox One | Requires console developer access |
+| Xbox Series X\|S | Requires console developer access |
+| PlayStation 4 | Requires console developer access |
+| PlayStation 5 | Requires console developer access |
+
+## Unsupported platforms
+
+The following platforms are not supported and are not planned:
+
+- **WebGL**
+- **Universal Windows Platform (x86)**
+- **Unity Web Player**
+
+## Target versions
+
+| Component | Version |
+|---|---|
+| Unity (target) | [2021.3.16f1](https://unity.com/releases/editor/whats-new/2021.3.16) |
+| EOS SDK (bundled) | [1.19.0.3](https://dev.epicgames.com/docs/epic-online-services/release-notes#release-notes) |
+
+<Note>
+Unity 2021 is the target baseline. For Android development, Unity 2022.3.56f1 or later is strongly recommended to support 16 KB memory pages required by Android 15+.
+</Note>
+
+## Platform pages
+
+<CardGroup cols={2}>
+  <Card title="Android" icon="android" href="/platforms/android">
+    JDK 11, Gradle template configuration, and Android-specific setup steps.
+  </Card>
+  <Card title="iOS" icon="apple" href="/platforms/ios">
+    Xcode setup, Apple Sign-In integration, and iOS login options.
+  </Card>
+  <Card title="macOS" icon="laptop" href="/platforms/macos">
+    Native library builds, EAC support, and known macOS caveats.
+  </Card>
+  <Card title="Linux" icon="linux" href="/platforms/linux">
+    Ubuntu development environment, Unity Hub setup, and EAC support.
+  </Card>
+  <Card title="Console platforms" icon="gamepad" href="/platforms/console">
+    Nintendo Switch, Xbox, and PlayStation support via restricted access.
+  </Card>
+</CardGroup>
+
+## Console developer access
+
+Console platform support (Nintendo Switch, Nintendo Switch 2, Xbox, PlayStation) is available but the plugin code for these platforms is distributed through private repositories due to NDA requirements with the platform holders.
+
+To get access, follow Epic's [Console Developer Access](https://dev.epicgames.com/docs/dev-portal/organization-management#console-developer-access) guide in the EOS Developer Portal.
+
+<Note>
+Consoles also require access to their respective restricted repositories. See the [Console platforms](/platforms/console) page for details.
+</Note>
+
+## Login types by platform
+
+Not every authentication method is available on every platform. The table below shows which login credential types are supported where.
+
+| Platform | Account Portal | Persistent Auth | External Auth | Exchange Code | Dev Auth |
+|---|---|---|---|---|---|
+| Windows | Yes | Yes | Yes (Steam only) | Yes (EGS only) | Yes (dev only) |
+| macOS | Yes | Yes | Yes (Steam only) | Yes (EGS only) | Yes (dev only) |
+| Linux | Yes | Yes | Yes (Steam only) | Yes (EGS only) | Yes (dev only) |
+| iOS | Yes | Yes | No | No | No |
+| Android | Yes | Yes | No | No | No |
+| GDK (Xbox) | No | No | Yes | No | No |
+| PlayStation 4 | No | No | Yes | No | No |
+| PlayStation 5 | No | No | Yes | No | No |
+| Nintendo Switch | Yes | Yes | Yes (first party) | No | No |

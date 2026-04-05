@@ -1,0 +1,120 @@
+---
+title: "Peer-to-Peer (P2P) Sample"
+description: "Explore NAT P2P messaging and Unity Netcode for GameObjects networking using the EOS P2P interface and EOSP2PManager."
+---
+
+The plugin includes two P2P sample scenes built on the EOS [NAT P2P interface](https://dev.epicgames.com/docs/game-services/p-2-p). The first is a basic chat application demonstrating direct peer messaging. The second integrates P2P with Unity's **Netcode for GameObjects** package to show how EOS can serve as a full networking transport layer.
+
+<Note>
+Neither P2P sample requires an Epic Games account. Players authenticate through the Connect interface using any supported identity provider.
+</Note>
+
+<Tabs>
+  <Tab title="P2P Chat">
+    ## What you can do
+
+    - Open a direct chat channel to any friend from the friends list
+    - Open a chat channel to any player using only their product user ID
+    - Send and receive messages in real time through the EOS P2P relay network
+    - Manage multiple simultaneous chat windows
+
+    ## Prerequisites
+
+    | Requirement | Details |
+    |---|---|
+    | Epic Games account | Not required |
+    | Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+    | Friends | At least one connected friend to chat with (or know their product user ID) |
+
+    ## Scene walkthrough
+
+    <Steps>
+      <Step title="Launch the sample and log in">
+        Open the **Peer 2 Peer** sample scene and press **Play**. Log in with your preferred authentication type. The scene opens with a friends list panel on the right side.
+      </Step>
+      <Step title="Start a chat from the friends list">
+        In the right-hand friends panel, find the player you want to chat with and click **Chat**. A chat window opens in the central area with a message log at the top and a text input at the bottom.
+      </Step>
+      <Step title="Start a chat using a product user ID">
+        If the player is not on your friends list, enter their product user ID in the text field at the top of the scene and press **Open Chat**. A chat window opens in the same way.
+      </Step>
+      <Step title="Send and receive messages">
+        Type a message in the text field at the bottom of the chat window and press **Send** (or hit Enter). Messages from the other player appear in the chat log automatically as the EOS P2P layer delivers them.
+      </Step>
+    </Steps>
+
+    ## Manager class
+
+    P2P messaging is handled by **`EOSP2PManager`**. It wraps the EOS `P2PInterface` and manages socket connections, packet routing, and NAT traversal. This sample also includes the **`UIFriendsMenu`** component.
+  </Tab>
+  <Tab title="P2P Netcode">
+    ## What you can do
+
+    - Host a game session that remote players can join through EOS P2P
+    - Control a square on the screen and move it in real time, visible to all connected players
+    - Join a friend's hosted game directly from the friends panel
+
+    ## Prerequisites
+
+    | Requirement | Details |
+    |---|---|
+    | Epic Games account | Not required |
+    | Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+    | Sample pack | **Extra Pack 1** — the Netcode scene is not in the default sample pack |
+    | Unity package | `com.unity.netcode.gameobjects` (installed automatically on import) |
+
+    <Warning>
+    The P2P Netcode sample is part of **Extra Pack 1**. Import it from the Package Manager **Samples** dropdown before adding its scenes to Build Settings.
+    </Warning>
+
+    ## Netcode for GameObjects dependency
+
+    When you import Extra Pack 1, the `com.unity.netcode.gameobjects` package is automatically added to your project. The default version bundled is **1.0.2**. Verified working versions are **1.5.1** and **1.5.2**.
+
+    After importing, you still need to add the Netcode sample scene to **Build Settings** manually:
+
+    1. Open **File → Build Settings** in the Unity Editor.
+    2. Navigate to `Assets/Samples/PlayEveryWare EOS Plugin for Unity/[Version]/Extra Pack 1/Scenes`.
+    3. Drag the scene into the **Scenes In Build** list.
+
+    ## Scene walkthrough
+
+    <Steps>
+      <Step title="Launch the sample and log in">
+        Open the **P2P Netcode** sample scene and press **Play**. Log in with your preferred authentication type. The scene shows a square in the center of the screen and control buttons at the top.
+      </Step>
+      <Step title="Host a game">
+        Click **Start Hosting** to begin hosting. This opens a P2P socket that remote players can connect to through the EOS relay network. Your friends list panel will show your hosted game as joinable.
+      </Step>
+      <Step title="Take and release control">
+        Click **Take Control** to direct keyboard input toward the square so you can move it around the screen. Click **Release Control** to stop moving the square and redirect input elsewhere (for example, to UI elements).
+      </Step>
+      <Step title="Join a friend's game">
+        In the friends panel on the right, find a friend who is hosting and click **Join** next to their name. The Netcode client connects to the host's P2P socket and the square becomes visible to both players in sync.
+      </Step>
+    </Steps>
+
+    ## Manager class
+
+    The Netcode transport layer is implemented as a custom `NetworkTransport` that routes Netcode for GameObjects packets through **`EOSP2PManager`**. This gives you EOS NAT traversal, relay fallback, and the full Netcode for GameObjects API without a dedicated game server.
+
+    This sample also includes the **`UIFriendsMenu`** component.
+  </Tab>
+</Tabs>
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Authentication guide" icon="key" href="/guides/authentication">
+    Connect interface login flows for features that don't require an Epic account.
+  </Card>
+  <Card title="EOS P2P docs" icon="network-wired" href="https://dev.epicgames.com/docs/game-services/p-2-p">
+    Full reference for the EOS NAT P2P interface, including socket concepts and relay fallback.
+  </Card>
+  <Card title="Lobbies sample" icon="users" href="/samples/lobbies">
+    Combine P2P networking with a lobby waiting room and voice chat.
+  </Card>
+  <Card title="Sessions sample" icon="server" href="/samples/sessions-matchmaking">
+    Use Sessions for matchmaking before establishing P2P connections.
+  </Card>
+</CardGroup>

@@ -1,0 +1,75 @@
+---
+title: "Social Overlay"
+description: "Configure and install the Epic Social Overlay to provide players with friends, invites, and chat UI in your game."
+---
+
+## Overview
+
+The Epic Social Overlay is a built-in UI layer provided by Epic Online Services that appears on top of your game. It gives players access to:
+
+- Epic friends list
+- Game invites
+- In-game chat
+- Notifications from Epic Account Services
+
+The overlay is rendered and managed by the Epic Games Launcher, not by your game's Unity code. Your game interacts with it through the EOS SDK.
+
+---
+
+## Requirements
+
+<Warning>
+  The Epic Games Launcher must be installed on the player's machine for the overlay to work. Without it, login attempts may fail with an overlay-related error. Players can download it from [store.epicgames.com/en-US/download](https://store.epicgames.com/en-US/download).
+</Warning>
+
+The overlay is only supported on **Windows**, **macOS**, and **Linux** desktop platforms. It is **not supported** on mobile (iOS, Android) or console platforms.
+
+The overlay does **not** run in the Unity Editor. You must make a standalone build and launch it through the bootstrapper to test overlay functionality.
+
+---
+
+## Installing the overlay
+
+The overlay is installed on a player's machine by running `EOSBootstrapper.exe` from the root of your build directory. The bootstrapper registers the overlay with the Epic Games Launcher.
+
+<Steps>
+  <Step title="Build your game">
+    Make a standalone build of your Unity project for Windows, macOS, or Linux with the EOS Plugin included.
+  </Step>
+  <Step title="Run EOSBootstrapper.exe">
+    In the root of the build output directory, run `EOSBootstrapper.exe`. This installs the EOS overlay on the machine and launches the game.
+  </Step>
+  <Step title="Verify the overlay is active">
+    Once the game is running (launched via the bootstrapper), the Social Overlay should appear when triggered. If it still doesn't appear, confirm that the Epic Games Launcher is installed.
+  </Step>
+</Steps>
+
+<Note>
+  The overlay must be re-installed if the game is moved to a different directory or the bootstrapper has not been run on the current machine.
+</Note>
+
+---
+
+## Disabling the overlay
+
+If you need to disable the Social Overlay — for example, on platforms where it is not supported, or when testing without it — you can pass the `DisableOverlay` platform flag during EOS Platform initialization.
+
+Platform flags are defined in `PlatformFlags.cs`. Set `DisableOverlay` in your platform options before calling `EOSManager` initialization to prevent the overlay from loading.
+
+<Tip>
+  Disabling the overlay also disables overlay-dependent features such as the Ecom (in-game store) UI. See the [Epic Games Store](/guides/epic-game-store) guide for details.
+</Tip>
+
+---
+
+## Platform limitations
+
+| Platform | Overlay supported |
+|---|---|
+| Windows | ✅ |
+| macOS | ✅ |
+| Linux | ✅ |
+| iOS | ❌ |
+| Android | ❌ |
+| GDK / PS4 / PS5 / Switch | ❌ |
+| Unity Editor | ❌ |

@@ -1,0 +1,303 @@
+---
+title: "EOSSessionsManager"
+description: "Wrapper for the EOS Sessions Interface. Create, search, join, register players, and manage matchmaking sessions."
+---
+
+`EOSSessionsManager` is a sample sub-manager that wraps the EOS Sessions Interface. It manages a local dictionary of active sessions, handles invitations, and uses peer-to-peer messaging (via the P2P Interface) to propagate session state changes to all members, since the Sessions Interface does not provide push notifications for those events.
+
+## Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices.Samples;
+```
+
+## Access
+
+```csharp
+var sessionsManager = EOSManager.Instance.GetOrCreateManager<EOSSessionsManager>();
+```
+
+---
+
+## Key data types
+
+### Session
+
+```csharp
+public class Session
+{
+    public string Name;            // Local name for the session
+    public string Id;              // EOS Game Services session ID
+    public string BucketId;
+    public uint MaxPlayers;
+    public uint NumConnections;
+    public bool AllowJoinInProgress;
+    public bool InvitesAllowed;
+    public OnlineSessionPermissionLevel PermissionLevel;
+    public List<SessionAttribute> Attributes;
+    public OnlineSessionState SessionState;
+
+    public bool IsValid();
+    public bool DoesLocalUserOwnSession();
+    public bool TryGetRegisteredUsers(out List<ProductUserId> userIds);
+    public void InitFromSessionInfo(SessionDetails session, SessionDetailsInfo? sessionDetailsInfo);
+}
+```
+
+### SessionSearch
+
+```csharp
+public class SessionSearch
+{
+    public SessionDetails SearchHandle;
+    public Action<SessionSearch> RunOnSearchResultReceived { get; set; }
+
+    public Dictionary<Session, SessionDetails> GetResults();
+    public void SetNewSearch(SessionSearch handle, Action<SessionSearch> actionToRunOnResultsReceived = null);
+    public void Release();
+}
+```
+
+---
+
+## Events and actions
+
+```csharp
+// Fired when presence-linked session data changes (for Friends/Joining UI)
+public UnityEvent OnPresenceChange;
+
+// Invoked after a RefreshSession completes, to update UI with new session data
+public Action<Session, SessionDetails> UIOnSessionRefresh { get; set; }
+```
+
+---
+
+## Lifecycle
+
+```csharp
+public void OnLoggedIn()   // Call after Connect login
+public void OnLoggedOut()  // Call when user logs out
+public void Update()       // Must be called every frame to receive P2P session messages
+```
+
+<Warning>
+`EOSSessionsManager` uses P2P messaging to inform session members of state changes (players joining, leaving, session starting/ending). You must call `Update()` every frame from a `MonoBehaviour`, or P2P messages will not be processed.
+</Warning>
+
+---
+
+## Methods
+
+### CreateSession
+
+```csharp
+public void CreateSession(Session session, bool presenceEnabled, Action createCompleted)
+```
+
+Creates a new EOS session with the given configuration. The session is added to the local `CurrentSessions` dictionary on success.
+
+<ParamField path="session" type="Session" required>
+  The session configuration. Set `Name`, `MaxPlayers`, `BucketId`, `AllowJoinInProgress`, `InvitesAllowed`, `PermissionLevel`, and any desired `Attributes`.
+</ParamField>
+
+<ParamField path="presenceEnabled" type="bool" required>
+  When `true`, the session is reflected in the local user's presence, enabling join-via-presence for friends.
+</ParamField>
+
+<ParamField path="createCompleted" type="Action">
+  Action invoked when session creation completes.
+</ParamField>
+
+```csharp
+var session = new Session
+{
+    Name = "MySession",
+    MaxPlayers = 8,
+    BucketId = "SessionSample:Region",
+    AllowJoinInProgress = false,
+    PermissionLevel = OnlineSessionPermissionLevel.Publicadvertised
+};
+
+sessionsManager.CreateSession(session, false, () => {
+    Debug.Log("Session created");
+});
+```
+
+---
+
+### FindSessions
+
+```csharp
+public void FindSessions(Dictionary<string, AttributeData> searchParameters, uint maxResults, Action<SessionSearch> searchCompleted)
+```
+
+Searches EOS Game Services for sessions matching the given attribute parameters.
+
+<ParamField path="searchParameters" type="Dictionary<string, AttributeData>" required>
+  Key-value pairs of session attributes to filter by. The `bucket` attribute is used as the primary filter.
+</ParamField>
+
+<ParamField path="maxResults" type="uint" required>
+  Maximum number of results to return.
+</ParamField>
+
+<ParamField path="searchCompleted" type="Action<SessionSearch>">
+  Action invoked with the `SessionSearch` containing results.
+</ParamField>
+
+```csharp
+var searchParams = new Dictionary<string, AttributeData>
+{
+    { "bucket", new AttributeData { Key = "bucket", Value = "SessionSample:Region" } }
+};
+
+sessionsManager.FindSessions(searchParams, 10, search => {
+    foreach (var kv in search.GetResults())
+    {
+        Debug.Log($"Found session: {kv.Key.Id} ({kv.Key.NumConnections}/{kv.Key.MaxPlayers})");
+    }
+});
+```
+
+---
+
+### JoinSession
+
+```csharp
+public void JoinSession(SessionDetails sessionHandle, bool presenceEnabled, Action joinCompleted)
+```
+
+Joins a session using a `SessionDetails` handle obtained from search results or an invitation.
+
+<ParamField path="sessionHandle" type="SessionDetails" required>
+  The session details handle from the search results dictionary.
+</ParamField>
+
+<ParamField path="presenceEnabled" type="bool" required>
+  Whether to reflect the session in presence.
+</ParamField>
+
+<ParamField path="joinCompleted" type="Action">
+  Action invoked when the join completes.
+</ParamField>
+
+---
+
+### LeaveSession
+
+```csharp
+public void LeaveSession(string sessionName, Action leaveCompleted)
+```
+
+Destroys the named session locally and removes the local user from it on the EOS backend.
+
+<ParamField path="sessionName" type="string" required>
+  The local session name (the `Session.Name` field, not the EOS session ID).
+</ParamField>
+
+<ParamField path="leaveCompleted" type="Action">
+  Action invoked when the operation completes.
+</ParamField>
+
+---
+
+### StartSession
+
+```csharp
+public void StartSession(string sessionName)
+```
+
+Starts the named session, transitioning it from `Pending` to `InProgress`. Only the session owner should call this. Informs other members via P2P.
+
+---
+
+### EndSession
+
+```csharp
+public void EndSession(string sessionName)
+```
+
+Ends the named session, transitioning it from `InProgress` to `Ended`. Only the session owner should call this. Informs other members via P2P.
+
+---
+
+### RegisterPlayer
+
+```csharp
+public void RegisterPlayer(string sessionName, ProductUserId userId)
+```
+
+Registers a player with the named session. Registration tracks which players are participating in a started session.
+
+---
+
+### UnregisterPlayer
+
+```csharp
+public void UnregisterPlayer(string sessionName, ProductUserId userId)
+```
+
+Unregisters a player from the named session.
+
+---
+
+### ModifySession
+
+```csharp
+public void ModifySession(Session updatedSession, Action modifyCompleted)
+```
+
+Modifies session attributes on a session owned by the local user. Informs other members via P2P on completion.
+
+---
+
+### GetCurrentSessions
+
+```csharp
+public Dictionary<string, Session> GetCurrentSessions()
+```
+
+Returns the dictionary of all sessions the local user is currently part of, keyed by local session name.
+
+---
+
+### GetCurrentSearch
+
+```csharp
+public SessionSearch GetCurrentSearch()
+```
+
+Returns the `SessionSearch` object from the most recent `FindSessions` call.
+
+---
+
+## P2P session messaging
+
+The Sessions Interface does not push notifications to members when session state changes (players joining, leaving, session starting, and so on). `EOSSessionsManager` works around this by sending peer-to-peer messages over the `SESSIONSTATUS` socket (channel `0xF`) to all registered users.
+
+Message types include `JOIN`, `LEAVE`, `REFRESH`, `DESTROY`, `STARTED`, `ENDED`, and `REGISTEREDUSERSUPDATED`. These are handled internally; you do not need to parse them directly.
+
+Call `Update()` every frame to process incoming P2P session messages:
+
+```csharp
+void Update()
+{
+    sessionsManager.Update();
+}
+```
+
+---
+
+## Bucket ID
+
+Sessions are organized by bucket ID. The default bucket used by the sample is `"SessionSample:Region"`. Use a consistent bucket ID for creation and search to ensure sessions can find each other.
+
+---
+
+## Direct interface access
+
+```csharp
+var sessionsInterface = EOSManager.Instance.GetEOSSessionsInterface();
+// Or:
+var sessionsInterface = EOSManager.Instance.GetEOSPlatformInterface().GetSessionsInterface();
+```

@@ -1,0 +1,187 @@
+---
+title: "Plugin configuration"
+description: "How to configure the EOS Plugin for Unity, including ProductConfig, PlatformConfig, and the legacy EOSConfig."
+---
+
+The EOS Plugin for Unity stores its configuration in JSON files under `StreamingAssets/EOS/`. These files are read at runtime by the plugin when `EOSManager` initializes. Configuration is edited through the **EOS Plugin &rarr; EOS Configuration** window in the Unity editor.
+
+## Configuration system
+
+As of version 3.3.5, the configuration is split into two separate classes:
+
+| Class | File | Purpose |
+|-------|------|---------|
+| `ProductConfig` | `eos_product_config.json` | Product-level identity (Product ID, version, clients, sandboxes, deployments) |
+| `PlatformConfig` | Platform-specific JSON files | Per-platform runtime settings (deployment selection, flags, tick budget, overlay) |
+
+The older `EOSConfig` (`EpicOnlineServicesConfig.json`) is retained for migration purposes only and is marked `[Obsolete]`. New projects should use `ProductConfig` and `PlatformConfig`.
+
+---
+
+## ProductConfig
+
+`ProductConfig` stores fields that identify your product to the EOS backend.
+
+```csharp
+namespace PlayEveryWare.EpicOnlineServices
+{
+    public class ProductConfig : Config { }
+}
+```
+
+### Fields
+
+<ParamField path="ProductName" type="string">
+  The product name as it appears in the [Epic Developer Portal](https://dev.epicgames.com/portal/). Used for display and logging purposes.
+</ParamField>
+
+<ParamField path="ProductId" type="Guid">
+  The Product ID from the Developer Portal. A GUID that uniquely identifies your product.
+</ParamField>
+
+<ParamField path="ProductVersion" type="string">
+  The version string reported to the EOS SDK. Used for analytics and debugging.
+</ParamField>
+
+<ParamField path="Clients" type="SetOfNamed<EOSClientCredentials>">
+  The set of client credential pairs (Client ID, Client Secret, Encryption Key) as defined in the Developer Portal. At least one complete entry is required.
+</ParamField>
+
+<ParamField path="Environments" type="ProductionEnvironments">
+  The set of sandboxes and deployments configured in the Developer Portal. At runtime, `EOSManager` selects the active deployment from this set based on platform configuration or command-line overrides.
+</ParamField>
+
+### Accessing ProductConfig at runtime
+
+```csharp
+ProductConfig productConfig = Config.Get<ProductConfig>();
+string productId = productConfig.ProductId.ToString("N").ToLowerInvariant();
+```
+
+`EOSManager.Instance` exposes convenience methods for common values:
+
+```csharp
+string productId = EOSManager.Instance.GetProductId();
+string sandboxId = EOSManager.Instance.GetSandboxId();
+string deploymentId = EOSManager.Instance.GetDeploymentID();
+```
+
+---
+
+## PlatformConfig
+
+`PlatformConfig` is an abstract base class. Each supported platform (Windows, Android, iOS, and so on) has a concrete subclass with a corresponding JSON file. These files store settings that differ between platforms, such as the active deployment and overlay flags.
+
+```csharp
+namespace PlayEveryWare.EpicOnlineServices
+{
+    public abstract class PlatformConfig : Config { }
+}
+```
+
+### Fields
+
+<ParamField path="deployment" type="Deployment">
+  The active deployment (Sandbox ID + Deployment ID) to use on this platform. Selected from the deployments defined in `ProductConfig.Environments`.
+</ParamField>
+
+<ParamField path="clientCredentials" type="EOSClientCredentials">
+  The client credentials (Client ID, Client Secret, Encryption Key) to use on this platform. Selected from the clients defined in `ProductConfig.Clients`.
+</ParamField>
+
+<ParamField path="isServer" type="bool">
+  Set to `true` if this platform configuration is for a dedicated game server.
+</ParamField>
+
+<ParamField path="platformOptionsFlags" type="WrappedPlatformFlags">
+  Flags passed to `PlatformInterface.Create`. Controls overlay enablement and platform-specific rendering backends.
+</ParamField>
+
+<ParamField path="authScopeOptionsFlags" type="AuthScopeFlags">
+  Auth scope flags requested during login. Default includes `BasicProfile`, `FriendsList`, and `Presence`.
+</ParamField>
+
+<ParamField path="tickBudgetInMilliseconds" type="uint">
+  Maximum time in milliseconds that the EOS SDK may use per `Tick` call. Setting this to `0` uses the SDK default.
+</ParamField>
+
+<ParamField path="taskNetworkTimeoutSeconds" type="double">
+  Maximum seconds the EOS SDK will wait for network calls before timing out. Values `<= 0` use the SDK default of 30 seconds.
+</ParamField>
+
+<ParamField path="alwaysSendInputToOverlay" type="bool">
+  When `true`, all input is forwarded to the EOS overlay from C#. Useful for platforms that require explicit input routing. Not applicable on Android, iOS, macOS, or Linux.
+</ParamField>
+
+<ParamField path="toggleFriendsButtonCombination" type="InputStateButtonFlags">
+  The controller button combination that opens the social overlay. Default is `InputStateButtonFlags.SpecialLeft`.
+</ParamField>
+
+<ParamField path="threadAffinity" type="WrappedInitializeThreadAffinity">
+  Thread affinity masks for EOS SDK threads (network work, storage IO, web socket IO, P2P IO, HTTP request IO, RTC IO). Set to `0` to use platform defaults.
+</ParamField>
+
+### Accessing PlatformConfig at runtime
+
+```csharp
+PlatformConfig platformConfig = PlatformManager.GetPlatformConfig();
+bool isServer = platformConfig.isServer;
+```
+
+---
+
+## Legacy EOSConfig
+
+`EOSConfig` (`EpicOnlineServicesConfig.json`) is the original single-file configuration from earlier plugin versions. It is marked `[Obsolete]` as of version 3.3.5. The plugin reads this file at startup solely to migrate its values into `ProductConfig` and the appropriate `PlatformConfig` files. After migration completes, it is no longer written to or relied upon.
+
+<Warning>
+Do not use `EOSConfig` in new code. Use `ProductConfig` and `PlatformConfig` instead.
+</Warning>
+
+Key fields that were in `EOSConfig` and their replacements:
+
+| EOSConfig field | Replacement |
+|-----------------|-------------|
+| `productName` | `ProductConfig.ProductName` |
+| `productVersion` | `ProductConfig.ProductVersion` |
+| `productID` | `ProductConfig.ProductId` |
+| `sandboxID` | `ProductConfig.Environments` (Sandboxes) |
+| `deploymentID` | `PlatformConfig.deployment` |
+| `clientID` | `ProductConfig.Clients` / `PlatformConfig.clientCredentials` |
+| `clientSecret` | `ProductConfig.Clients` / `PlatformConfig.clientCredentials` |
+| `encryptionKey` | `ProductConfig.Clients` / `PlatformConfig.clientCredentials` |
+| `tickBudgetInMilliseconds` | `PlatformConfig.tickBudgetInMilliseconds` |
+| `alwaysSendInputToOverlay` | `PlatformConfig.alwaysSendInputToOverlay` |
+
+---
+
+## Command-line sandbox and deployment overrides
+
+When launched from the Epic Games Launcher, or via custom command-line flags, the active sandbox and deployment can be overridden at startup:
+
+| Argument | Effect |
+|----------|--------|
+| `-epicsandboxid=<id>` or `-eossandboxid=<id>` | Overrides the active sandbox ID |
+| `-epicdeploymentid=<id>` or `-eosdeploymentid=<id>` | Overrides the active deployment ID |
+
+`EOSManager` applies these overrides automatically before initializing the EOS SDK. The values must be valid GUIDs; invalid values are logged as warnings.
+
+```csharp
+// Read launcher args manually if needed
+EOSManager.EOSSingleton.EpicLauncherArgs args =
+    EOSManager.GetCommandLineArgsFromEpicLauncher();
+```
+
+---
+
+## Config file locations
+
+At runtime, configuration files are read from `Application.streamingAssetsPath + "/EOS/"`. In the Unity Editor, they are read from `Assets/StreamingAssets/EOS/`.
+
+| File | Class |
+|------|-------|
+| `eos_product_config.json` | `ProductConfig` |
+| `eos_windows_config.json` | Windows `PlatformConfig` |
+| `eos_android_config.json` | Android `PlatformConfig` |
+| `eos_ios_config.json` | iOS `PlatformConfig` |
+| `EpicOnlineServicesConfig.json` | `EOSConfig` (legacy, migration only) |

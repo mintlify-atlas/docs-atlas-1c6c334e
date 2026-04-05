@@ -1,0 +1,115 @@
+---
+title: "Upgrading to New EOS Versions"
+description: "How to update the EOS SDK inside the plugin — binary-only updates for bug fixes, or full SDK upgrades when headers change."
+---
+
+When Epic releases a new EOS SDK version, you have two paths: a **binary-only update** that swaps native libraries without changing any C# code, or a **full SDK upgrade** that updates both the native binaries and the generated C# files. This page covers both scenarios, as well as how to upgrade the plugin itself.
+
+The current release uses:
+
+| Component | Version |
+|---|---|
+| EOS SDK | 1.19.0.3 |
+| Plugin | 6.0.2 |
+
+## Read the release notes first
+
+Epic publishes release notes with every EOS SDK version. Read them on the [EOS SDK Release Notes page](https://dev.epicgames.com/docs/epic-online-services/release-notes) before starting an upgrade. Pay particular attention to **Breaking changes** — these may require API changes, configuration updates in the Developer Portal, or other actions on your part.
+
+<Note>
+Some breaking changes only affect the C-level headers and are already handled in Epic's generated C# files. For example, the 1.16.4 release moved definitions from `eos_[PLATFORM]_types.h` to `eos_common.h`, but the corresponding C# SDK already reflected the move.
+</Note>
+
+## Upgrading a plugin installed as a UPM package
+
+If the plugin is installed via **Add Package From disk…**, proceed directly to [Upgrading a clone of the repository](#upgrading-a-clone-of-the-repository).
+
+If the plugin is installed as a compressed UPM tarball:
+
+<Steps>
+  <Step title="Uninstall the current package">
+    Open the Package Manager (**Window → Package Manager**), select the EOS Plugin package, and click **Remove**. Optionally move the existing tarball somewhere else before proceeding.
+  </Step>
+  <Step title="Decompress the package">
+    Extract the `.tgz` file to a local directory so you can modify the files inside it.
+  </Step>
+  <Step title="Re-add from disk">
+    In the Package Manager, click **+ → Add Package From disk…** and point it to the extracted `package.json`. This converts the package to an editable on-disk installation.
+  </Step>
+  <Step title="Continue with the repository steps below">
+    Follow the instructions in [Upgrading a clone of the repository](#upgrading-a-clone-of-the-repository).
+  </Step>
+</Steps>
+
+## Upgrading a clone of the repository
+
+These steps apply when you have a local clone of the `eos_plugin_for_unity` repository and want to build a new plugin package from it.
+
+<Steps>
+  <Step title="Download the new EOS SDK from the Developer Portal">
+    Sign in to the [Epic Games Developer Portal](https://dev.epicgames.com/portal) and download the EOS SDK version you want to upgrade to.
+  </Step>
+  <Step title="Copy native binaries to the correct locations">
+    Place the downloaded DLLs, `.dylib` files, `.so` files, or `.aar` file in the appropriate location under the project:
+
+    ```
+    ${PROJECT_ROOT}/Assets/Plugins/${PLATFORM}/${ARCH}/
+    ```
+
+    Where `PLATFORM` is the Unity platform name (Windows, Linux, macOS, etc.) and `ARCH` is the target architecture (x64, x86, arm64, etc.).
+  </Step>
+  <Step title="Update the C# SDK files">
+    The EOS C# SDK files in the repository are modified to support dynamic DLL loading in the Unity Editor. If the new EOS SDK version changes how the SDK initializes, the native code may also need to be recompiled before a new plugin can be generated.
+  </Step>
+  <Step title="Update version references">
+    Update the plugin's `package.json` files and any other documentation that mentions the EOS SDK version number. Add an entry to `CHANGELOG.md` noting the version change.
+  </Step>
+</Steps>
+
+## Binary-only update (bug fixes only)
+
+A binary-only update replaces only the native library files without touching the C# headers or generated SDK scripts. This lets you pull in bug fixes or platform-SDK-specific builds while keeping full backwards compatibility — no rebuild of any engine or plugin code is required.
+
+Replace the following files depending on your target platform:
+
+<AccordionGroup>
+  <Accordion title="Windows">
+    Replace the `.dll` files at:
+    - `Assets\Plugins\Windows\x64`
+  </Accordion>
+  <Accordion title="macOS">
+    Replace the `.dylib` files at:
+    - `Assets\Plugins\macOS`
+  </Accordion>
+  <Accordion title="Linux">
+    Replace the `.so` files at:
+    - `Assets\Plugins\Linux`
+  </Accordion>
+  <Accordion title="Android">
+    Replace the `.aar` file at:
+    - `etc\PlatformSpecificAssets\EOS\Android\static-stdc++\aar`
+  </Accordion>
+  <Accordion title="iOS">
+    Update the contents of `Assets\Plugins\iOS\EOSSDK.framework`, but **skip** the `Headers` subfolder — do not replace the header files.
+  </Accordion>
+</AccordionGroup>
+
+## Upgrading as a repository maintainer
+
+If you maintain the repository itself and need to install a new SDK version into the source tree, use the built-in Unity tool:
+
+**EOS Plugin → Install EOS Zip**
+
+This tool requires:
+- A JSON description file that directs it where to place files from the zip.
+- The EOS SDK zip downloaded from the Developer Portal.
+
+After running the tool, update the repository README and any documentation that references the EOS SDK version number, and verify all links are still valid.
+
+## What to check in the CHANGELOG
+
+The plugin's `CHANGELOG.md` records every version of the EOS SDK that has been integrated, along with any breaking changes, fixes, and feature additions. Review the entries between your current version and the target version before upgrading. Notable entries include:
+
+- **6.0.2** — Fixed code stripping issue with `ListOfStringsTo*` type converters that broke Exchange Code login on IL2CPP builds.
+- **6.0.0** — Updated to EOS SDK 1.19.0.3; removed Windows 32-bit (x86) support.
+- **5.1.0** — Updated to EOS SDK 1.18.1.2; added Android 16 KB device support.

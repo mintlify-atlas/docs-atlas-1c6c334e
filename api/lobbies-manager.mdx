@@ -1,0 +1,321 @@
+---
+title: "EOSLobbyManager"
+description: "Wrapper for the EOS Lobby Interface. Create, join, leave, search, and manage lobbies with support for RTC voice rooms and member attribute management."
+---
+
+`EOSLobbyManager` is a sample sub-manager that wraps the EOS Lobby Interface. It manages the current lobby, active invitations, and lobby search results. It also integrates with the RTC Interface for in-lobby voice chat.
+
+## Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices.Samples;
+```
+
+## Access
+
+```csharp
+var lobbyManager = EOSManager.Instance.GetOrCreateManager<EOSLobbyManager>();
+```
+
+---
+
+## Key data types
+
+### Lobby
+
+```csharp
+public class Lobby
+{
+    public string Id;
+    public ProductUserId LobbyOwner;
+    public EpicAccountId LobbyOwnerAccountId;
+    public string LobbyOwnerDisplayName;
+    public string BucketId;
+    public uint MaxNumLobbyMembers;
+    public LobbyPermissionLevel LobbyPermissionLevel;
+    public uint AvailableSlots;
+    public bool AllowInvites;
+    public bool? DisableHostMigration;
+    public bool PresenceEnabled;
+    public bool RTCRoomEnabled;
+    public string RTCRoomName;
+    public bool RTCRoomConnected;
+    public List<LobbyAttribute> Attributes;
+    public List<LobbyMember> Members;
+
+    public bool IsValid();
+    public bool IsOwner(ProductUserId userProductId);
+}
+```
+
+### LobbyMember
+
+Extends `Lobby` with per-member RTC/audio state:
+
+```csharp
+// Additional fields on LobbyMember
+public bool IsInRTCRoom;
+public bool IsTalking;
+public bool IsLocalMuted;
+public bool IsAudioOutputDisabled;
+public bool MuteActionInProgress;
+public bool PressToTalkEnabled;
+public bool IsBlocked;
+```
+
+### LobbyChangeType
+
+```csharp
+public enum LobbyChangeType
+{
+    Create,
+    Join,
+    Leave,
+    Kicked
+}
+```
+
+---
+
+## Delegates
+
+```csharp
+public delegate void OnLobbyCallback(Result result);
+public delegate void OnLobbySearchCallback(Result result);
+public delegate void OnMemberUpdateCallback(string LobbyId, ProductUserId MemberId);
+```
+
+## Events
+
+```csharp
+// Raised when the current lobby changes (created, joined, left, kicked)
+public event LobbyChangeEventHandler LobbyChanged;
+```
+
+---
+
+## Methods
+
+### GetCurrentLobby
+
+```csharp
+public Lobby GetCurrentLobby()
+```
+
+Returns the `Lobby` object representing the lobby the local user is currently in. Check `IsValid()` to determine whether the user is in a lobby.
+
+```csharp
+var lobby = lobbyManager.GetCurrentLobby();
+if (lobby.IsValid())
+{
+    Debug.Log($"In lobby {lobby.Id} with {lobby.Members.Count} members");
+}
+```
+
+---
+
+### CreateLobby
+
+```csharp
+public void CreateLobby(Lobby lobbyData, bool presenceEnabled, OnLobbyCallback CreateLobbyCompleted)
+```
+
+Creates a new lobby with the specified parameters. On success, the local user becomes the lobby owner and the `LobbyChanged` event fires with `LobbyChangeType.Create`.
+
+<ParamField path="lobbyData" type="Lobby" required>
+  Configuration for the lobby. Set `MaxNumLobbyMembers`, `LobbyPermissionLevel`, `BucketId`, `AllowInvites`, and any initial `Attributes`.
+</ParamField>
+
+<ParamField path="presenceEnabled" type="bool" required>
+  When `true`, lobby membership is reflected in the user's presence information, enabling join-via-presence functionality.
+</ParamField>
+
+<ParamField path="CreateLobbyCompleted" type="OnLobbyCallback">
+  Callback invoked when lobby creation completes.
+</ParamField>
+
+```csharp
+var newLobby = new Lobby
+{
+    MaxNumLobbyMembers = 4,
+    LobbyPermissionLevel = LobbyPermissionLevel.Publicadvertised,
+    BucketId = "MyGame:Region",
+    AllowInvites = true,
+    RTCRoomEnabled = true
+};
+
+lobbyManager.CreateLobby(newLobby, true, result => {
+    if (result == Result.Success)
+    {
+        Debug.Log("Lobby created: " + lobbyManager.GetCurrentLobby().Id);
+    }
+});
+```
+
+---
+
+### JoinLobby
+
+```csharp
+public void JoinLobby(LobbyDetails lobbyDetails, bool presenceEnabled, OnLobbyCallback JoinLobbyCompleted)
+```
+
+Joins an existing lobby using a `LobbyDetails` handle obtained from a search or invitation. On success, the `LobbyChanged` event fires with `LobbyChangeType.Join`.
+
+<ParamField path="lobbyDetails" type="LobbyDetails" required>
+  The lobby handle from search results or an invitation.
+</ParamField>
+
+<ParamField path="presenceEnabled" type="bool" required>
+  Whether to reflect lobby membership in presence.
+</ParamField>
+
+<ParamField path="JoinLobbyCompleted" type="OnLobbyCallback">
+  Callback invoked when the join completes.
+</ParamField>
+
+---
+
+### LeaveLobby
+
+```csharp
+public void LeaveLobby(bool destroyIfOwner, OnLobbyCallback LeaveLobbyCompleted)
+```
+
+Leaves the current lobby. If `destroyIfOwner` is `true` and the local user is the owner, the lobby is destroyed. The `LobbyChanged` event fires with `LobbyChangeType.Leave`.
+
+<ParamField path="destroyIfOwner" type="bool" required>
+  When `true` and the local user owns the lobby, the lobby is destroyed rather than transferred.
+</ParamField>
+
+<ParamField path="LeaveLobbyCompleted" type="OnLobbyCallback">
+  Callback invoked when the leave completes.
+</ParamField>
+
+---
+
+### SearchLobbies
+
+```csharp
+public void SearchLobbies(Lobby searchCriteria, OnLobbySearchCallback SearchCompleted)
+```
+
+Searches for public lobbies matching the given criteria. Results are stored in the internal search results dictionary.
+
+<ParamField path="searchCriteria" type="Lobby" required>
+  The criteria to filter by. `BucketId` is used as the primary filter, matching the `ATTRIBUTE_KEY_BUCKET` attribute.
+</ParamField>
+
+<ParamField path="SearchCompleted" type="OnLobbySearchCallback">
+  Callback invoked when the search completes.
+</ParamField>
+
+---
+
+### GetSearchResults
+
+```csharp
+public Dictionary<Lobby, LobbyDetails> GetSearchResults()
+```
+
+Returns the results of the most recent `SearchLobbies` call. Keys are `Lobby` data objects, values are `LobbyDetails` handles needed to join.
+
+---
+
+### GetInvites
+
+```csharp
+public Dictionary<ProductUserId, LobbyInvite> GetInvites()
+```
+
+Returns pending lobby invitations keyed by the inviting user's `ProductUserId`.
+
+---
+
+### GetCurrentInvite
+
+```csharp
+public LobbyInvite GetCurrentInvite()
+```
+
+Returns the most recently received lobby invite, or `null` if there is none pending.
+
+---
+
+### KickMember
+
+```csharp
+public void KickMember(ProductUserId targetUserId, OnLobbyCallback KickMemberCompleted)
+```
+
+Kicks a member from the current lobby. Only the lobby owner can kick members.
+
+<ParamField path="targetUserId" type="ProductUserId" required>
+  The `ProductUserId` of the member to kick.
+</ParamField>
+
+---
+
+### PromoteMember
+
+```csharp
+public void PromoteMember(ProductUserId targetUserId, OnLobbyCallback PromoteMemberCompleted)
+```
+
+Promotes a lobby member to owner. Only the current owner can promote members.
+
+---
+
+### ModifyLobby
+
+```csharp
+public void ModifyLobby(Lobby lobbyUpdates, OnLobbyCallback ModifyLobbyCompleted)
+```
+
+Modifies lobby attributes (such as max members, permission level, or custom attributes). Only the lobby owner can modify the lobby.
+
+---
+
+### AddMemberUpdateCallback / RemoveMemberUpdateCallback
+
+```csharp
+public void AddMemberUpdateCallback(OnMemberUpdateCallback callback)
+public void RemoveMemberUpdateCallback(OnMemberUpdateCallback callback)
+```
+
+Register a callback to be invoked whenever a lobby member's data changes.
+
+---
+
+## RTC voice integration
+
+When `RTCRoomEnabled = true` on lobby creation, the lobby is backed by an RTC room. Members automatically connect to voice chat when they join the lobby.
+
+```csharp
+var lobby = lobbyManager.GetCurrentLobby();
+if (lobby.RTCRoomEnabled && lobby.RTCRoomConnected)
+{
+    Debug.Log("Voice chat active in room: " + lobby.RTCRoomName);
+}
+```
+
+Per-member audio controls (mute, block, talking status) are tracked in `LobbyMember` and updated via the `RTCRoomParticipantAudioUpdate` notification handle.
+
+## Attribute constants
+
+```csharp
+public const string ATTRIBUTE_KEY_LEVEL = "LEVEL";
+public const string ATTRIBUTE_KEY_BUCKET = "bucket";
+```
+
+These are the attribute keys used by the sample for level-based and bucket-based lobby filtering.
+
+---
+
+## Direct interface access
+
+```csharp
+var lobbyInterface = EOSManager.Instance.GetEOSLobbyInterface();
+// Or:
+var lobbyInterface = EOSManager.Instance.GetEOSPlatformInterface().GetLobbyInterface();
+```

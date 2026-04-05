@@ -1,0 +1,55 @@
+---
+title: "Disabling the Plugin Per Platform"
+description: "Use the EOS_DISABLE scripting define to turn off all EOS runtime functionality for a specific build target."
+---
+
+The EOS Plugin performs automatic work on your behalf — loading native DLLs, post-processing builds, and hooking into Unity's graphics initialization. Some platforms may not support EOS, or you may want to ship a build where EOS is intentionally absent. The plugin provides a per-platform mechanism to disable all significant EOS runtime functionality through a scripting define symbol.
+
+## Why disable the plugin?
+
+Because some plugin behavior (such as DLL loading and build post-processing) runs automatically and is not under direct user control, there is no straightforward way to opt out of individual pieces at runtime. The `EOS_DISABLE` define gives you a clean, per-platform switch that disables the plugin at compile time for that target.
+
+Common reasons to use it:
+
+- You are shipping to a platform where EOS is not supported and you want to eliminate the plugin entirely rather than stub out calls manually.
+- You want to temporarily disable EOS during development or debugging on a specific target.
+- Your build pipeline needs a non-EOS variant of the game for a specific distribution channel.
+
+## How to add EOS_DISABLE
+
+<Steps>
+  <Step title="Open Player Settings">
+    In the Unity menu bar, go to **Edit → Project Settings → Player**.
+  </Step>
+  <Step title="Select your target platform">
+    At the top of the Player panel, click the icon for the platform you want to disable EOS on. Each platform has its own set of scripting defines.
+  </Step>
+  <Step title="Expand Other Settings">
+    Scroll down to the **Other Settings** section and expand it.
+  </Step>
+  <Step title="Add the scripting define">
+    Find **Scripting Define Symbols**. Click the **+** button to add a new entry, type `EOS_DISABLE`, and click **Apply**.
+  </Step>
+</Steps>
+
+Repeat these steps for each platform where you want to disable the plugin. The define is stored per-platform so enabling it on Android does not affect your Windows build.
+
+## What EOS_DISABLE does
+
+When `EOS_DISABLE` is defined for a build target, the following changes take effect at compile time:
+
+| Component | Behavior when EOS_DISABLE is set |
+|---|---|
+| EOS C# SDK scripts (in the `EOS_SDK` subdirectory) | Disabled — not compiled for this target |
+| EOS Plugin sample scripts | Disabled — not compiled for this target |
+| Build script classes (`IPreprocessBuildWithReport`, etc.) | Disabled — post-processing steps do not run |
+| `EOSManager` component | Remains a valid component in the scene, but all of its runtime functionality is disabled |
+| `EOSHostManager` | Still compiled and functional |
+
+<Note>
+Currently, while `EOS_DISABLE` does disable EOS functionality, the native DLL may still be loaded by the operating system. If you need to ensure the DLL is never loaded, you must also remove or exclude the native binaries for that platform.
+</Note>
+
+## Re-enabling the plugin
+
+To re-enable the plugin for a platform, return to **Player Settings → Other Settings → Scripting Define Symbols** for that platform, select the `EOS_DISABLE` entry, click the **−** button to remove it, and click **Apply**.

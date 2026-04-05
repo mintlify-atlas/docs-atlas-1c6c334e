@@ -1,0 +1,95 @@
+---
+title: "Leaderboards & Stats Sample"
+description: "Track player scores and rank them globally or among friends using the EOS Leaderboards and Stats interfaces with EOSLeaderboardsManager."
+---
+
+The Leaderboards sample demonstrates both the EOS [Leaderboards interface](https://dev.epicgames.com/docs/game-services/leaderboards) and the [Stats interface](https://dev.epicgames.com/docs/game-services/eos-stats-interface) in a single scene. Leaderboards are built on top of stats — you define a stat in the Developer Portal, create a leaderboard that ranks players by that stat, and then ingest stat values from the client to move players up the rankings.
+
+<Note>
+This feature does **not** require an Epic Games account. Players authenticate through the Connect interface using any supported identity provider.
+</Note>
+
+## What you can do in this sample
+
+- Browse all leaderboards defined for your product
+- View a leaderboard ranked globally across all players
+- Filter the leaderboard to show only scores from players on your friends list
+- Ingest a new stat value for the current player and watch their rank update
+- Refresh the leaderboard list at any time
+
+## Prerequisites
+
+| Requirement | Details |
+|---|---|
+| Epic Games account | Not required |
+| Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+| Developer Portal setup | At least one Stat and one Leaderboard must be configured for your product |
+
+<Tip>
+To see the friends filter in action, make sure at least one friend has ingested a stat value for the same leaderboard.
+</Tip>
+
+## Scene walkthrough
+
+<Steps>
+  <Step title="Launch the sample and log in">
+    Open the **Leaderboards** sample scene and press **Play**. Log in with your preferred authentication type. The scene loads with the leaderboard list on the left and an empty ranking panel on the right.
+  </Step>
+  <Step title="Browse available leaderboards">
+    The left panel lists all leaderboards defined for your product in the Developer Portal. Click **Refresh** (top left) to re-fetch the list if it appears empty. Each entry represents a distinct leaderboard backed by a specific stat.
+  </Step>
+  <Step title="View a leaderboard">
+    Click a leaderboard in the left panel to load its rankings. The right panel populates with columns:
+
+    | Column | Description |
+    |---|---|
+    | **Rank** | The player's position on the leaderboard |
+    | **Name** | The player's account display name |
+    | **Score** | The stat value used to determine rank |
+  </Step>
+  <Step title="Filter between global and friends rankings">
+    Use the toggle buttons in the upper right of the ranking panel:
+
+    - **Global** — shows all players ranked for the selected leaderboard
+    - **Friends** — shows only players on your friends list who have a score on this leaderboard
+
+    The panel refreshes automatically when you switch filters.
+  </Step>
+  <Step title="Ingest a stat value">
+    Enter a numeric value in the **Enter stat value** field at the bottom of the scene, then click **Ingest Stat**. This submits the value to the EOS Stats interface for the currently logged-in player and the currently selected leaderboard's backing stat. The leaderboard rank updates the next time the ranking panel refreshes.
+
+    <Note>
+    How the ingested value affects a player's leaderboard score depends on the stat aggregation type configured in the Developer Portal (for example, **Max**, **Sum**, or **Latest**).
+    </Note>
+  </Step>
+</Steps>
+
+## Stats and leaderboards relationship
+
+Stats and leaderboards are separate EOS interfaces but they work together:
+
+1. **Stats** — raw numeric values ingested per player per stat definition (e.g., `total_kills`, `best_time_ms`)
+2. **Leaderboards** — rank players against each other based on a chosen stat, with optional score transform (for example, invert a time to rank fastest first)
+
+Both are configured in the Developer Portal under **Game Services → Stats** and **Game Services → Leaderboards**.
+
+## Manager class
+
+Leaderboard functionality is handled by **`EOSLeaderboardsManager`**. It wraps the EOS `LeaderboardsInterface` (for querying definitions and rankings) and calls into the `StatsInterface` for stat ingestion. Use it as a starting point when adding ranked progression to your game.
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Authentication guide" icon="key" href="/guides/authentication">
+    Connect interface login flows for features that don't require an Epic account.
+  </Card>
+  <Card title="EOS Leaderboards docs" icon="list-ol" href="https://dev.epicgames.com/docs/game-services/leaderboards">
+    Full reference for the EOS Leaderboards interface.
+  </Card>
+  <Card title="EOS Stats docs" icon="chart-bar" href="https://dev.epicgames.com/docs/game-services/eos-stats-interface">
+    How to define, ingest, and query stats that power leaderboards and achievements.
+  </Card>
+  <Card title="Achievements sample" icon="trophy" href="/samples/achievements">
+    The Achievements sample also uses stats to track unlock progress.
+  </Card>
+</CardGroup>

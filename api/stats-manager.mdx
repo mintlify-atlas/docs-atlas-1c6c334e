@@ -1,0 +1,304 @@
+---
+title: "Stats & leaderboards"
+description: "StatsService and EOSLeaderboardManager for ingesting player statistics and querying leaderboard definitions, ranks, and user scores."
+---
+
+Player statistics and leaderboards work together in EOS: stats are ingested via the Stats Interface, and leaderboards are defined in the Developer Portal to aggregate those stats into ranked lists. The plugin provides two service classes for these features.
+
+---
+
+## StatsService
+
+`StatsService` is a thread-safe singleton that wraps the EOS Stats Interface. It queries and caches player stats on login, and automatically refreshes the `AchievementsService` whenever a stat is ingested (since stat changes can unlock achievements).
+
+### Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices;
+```
+
+### Access
+
+```csharp
+StatsService.Instance
+```
+
+The instance is lazily created on first access and inherits from `EOSService`, giving it automatic login/logout lifecycle management.
+
+---
+
+### IngestStatAsync
+
+```csharp
+public Task IngestStatAsync(string statName, int ingestAmount)
+```
+
+Ingests (increments) a named stat for the current logged-in player. After the server confirms the ingest, it automatically calls `AchievementsService.Instance.RefreshAsync()` to pick up any newly unlocked achievements.
+
+<ParamField path="statName" type="string" required>
+  The name of the stat as defined in the [Epic Developer Portal](https://dev.epicgames.com/portal/). Must match exactly.
+</ParamField>
+
+<ParamField path="ingestAmount" type="int" required>
+  The amount to add to the stat. For sum aggregation, this is added to the cumulative total. For min/max aggregation, it competes with existing values.
+</ParamField>
+
+<ResponseField name="returns" type="Task">
+  Awaitable task. Completes when the server has confirmed the ingest. The task does not return a result value.
+</ResponseField>
+
+```csharp
+await StatsService.Instance.IngestStatAsync("KILLS", 1);
+Debug.Log("Stat ingested");
+```
+
+---
+
+### Internal: RefreshPlayerStatsAsync
+
+Stats are queried from the server automatically on login. They are re-queried when `RefreshAsync()` is called (which `EOSService` may trigger on login state changes). You do not need to call the refresh manually after `IngestStatAsync`.
+
+The query uses `StatsInterface.QueryStats` and stores results locally using `StatsInterface.CopyStatByIndex`, keyed by `ProductUserId`.
+
+---
+
+### Direct interface access
+
+```csharp
+var statsInterface = EOSManager.Instance.GetEOSStatsInterface();
+// Or:
+var statsInterface = EOSManager.Instance.GetEOSPlatformInterface().GetStatsInterface();
+```
+
+---
+
+## EOSLeaderboardManager
+
+`EOSLeaderboardManager` is a sample sub-manager that wraps both the EOS Leaderboards Interface and the EOS Stats Interface. It caches leaderboard definitions, rank records, and per-user scores locally.
+
+### Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices.Samples;
+```
+
+### Access
+
+```csharp
+var leaderboardManager = EOSManager.Instance.GetOrCreateManager<EOSLeaderboardManager>();
+```
+
+---
+
+### Delegate
+
+```csharp
+public delegate void OnLeaderboardCallback(Result result);
+```
+
+Used by all async methods.
+
+---
+
+### QueryDefinitions
+
+```csharp
+public void QueryDefinitions(OnLeaderboardCallback QueryDefinitionsCompleted)
+```
+
+Queries the server for all leaderboard definitions for the product and caches them locally. Call this before querying ranks or user scores.
+
+<ParamField path="QueryDefinitionsCompleted" type="OnLeaderboardCallback">
+  Callback invoked when the query completes.
+</ParamField>
+
+```csharp
+leaderboardManager.QueryDefinitions(result => {
+    if (result == Result.Success)
+    {
+        var ids = leaderboardManager.GetCachedDefinitionIds();
+        Debug.Log($"Found {ids.Count} leaderboards");
+    }
+});
+```
+
+---
+
+### GetCachedLeaderboardDefinitions
+
+```csharp
+public bool GetCachedLeaderboardDefinitions(out Dictionary<string, Definition> LeaderboardDefinitions)
+```
+
+Returns the locally cached dictionary of leaderboard definitions, keyed by leaderboard ID string.
+
+<ResponseField name="returns" type="bool">
+  `true` if the cache has changed since the last call.
+</ResponseField>
+
+---
+
+### GetCachedDefinitionIds
+
+```csharp
+public List<string> GetCachedDefinitionIds()
+```
+
+Returns a list of all leaderboard IDs in the current cache.
+
+---
+
+### GetCachedDefinitionFromId
+
+```csharp
+public Definition? GetCachedDefinitionFromId(string leaderboardId)
+```
+
+Returns the `Definition` for the given leaderboard ID, or `null` if it is not cached.
+
+---
+
+### QueryRanks
+
+```csharp
+public void QueryRanks(string leaderboardId, OnLeaderboardCallback QueryRanksCompleted)
+```
+
+Queries the server for the ranked leaderboard records for the given leaderboard ID. Results are cached in `CachedLeaderboardRecords`.
+
+<ParamField path="leaderboardId" type="string" required>
+  The leaderboard ID to query. Must be a valid ID from the cached definitions.
+</ParamField>
+
+<ParamField path="QueryRanksCompleted" type="OnLeaderboardCallback">
+  Callback invoked when the query completes.
+</ParamField>
+
+```csharp
+leaderboardManager.QueryRanks("KILLS_LB", result => {
+    if (result == Result.Success)
+    {
+        leaderboardManager.GetCachedLeaderboardRecords(out var records);
+        foreach (var record in records)
+        {
+            Debug.Log($"Rank {record.Rank}: {record.UserId} — {record.Score}");
+        }
+    }
+});
+```
+
+---
+
+### GetCachedLeaderboardRecords
+
+```csharp
+public bool GetCachedLeaderboardRecords(out List<LeaderboardRecord> LeaderboardsRecords)
+```
+
+Returns the list of `LeaderboardRecord` entries from the most recent `QueryRanks` call.
+
+<ResponseField name="returns" type="bool">
+  `true` if the cache has changed since the last call.
+</ResponseField>
+
+---
+
+### QueryUserScores
+
+```csharp
+public void QueryUserScores(
+    List<string> leaderboardIds,
+    List<ProductUserId> userIds,
+    OnLeaderboardCallback QueryUserScoresCompleted)
+```
+
+Queries the server for the scores of specific users across one or more leaderboards. Results are cached in `CachedLeaderboardUserScores`.
+
+<ParamField path="leaderboardIds" type="List<string>" required>
+  The list of leaderboard IDs to query. Definitions for these leaderboards must have been cached first.
+</ParamField>
+
+<ParamField path="userIds" type="List<ProductUserId>" required>
+  The list of users to get scores for.
+</ParamField>
+
+<ParamField path="QueryUserScoresCompleted" type="OnLeaderboardCallback">
+  Callback invoked when the query completes.
+</ParamField>
+
+---
+
+### GetCachedLeaderboardUserScores
+
+```csharp
+public bool GetCachedLeaderboardUserScores(
+    out Dictionary<string, List<LeaderboardUserScore>> LeaderboardUserScores)
+```
+
+Returns the per-leaderboard user score cache from the most recent `QueryUserScores` call.
+
+<ResponseField name="returns" type="bool">
+  `true` if the cache has changed since the last call.
+</ResponseField>
+
+---
+
+### CopyUserScore
+
+```csharp
+public Result CopyUserScore(ProductUserId userId, out LeaderboardRecord? record)
+```
+
+Copies a cached leaderboard record for the given user from the EOS SDK's internal cache.
+
+<ParamField path="userId" type="ProductUserId" required>
+  The user to look up.
+</ParamField>
+
+<ParamField path="record" type="LeaderboardRecord?" required>
+  Out parameter. The leaderboard record, or `null` if not found.
+</ParamField>
+
+<ResponseField name="returns" type="Result">
+  `Result.Success` if the record was copied, or an error code if not.
+</ResponseField>
+
+---
+
+### Lifecycle
+
+```csharp
+public void OnLoggedIn()   // Calls QueryDefinitions automatically
+public void OnLoggedOut()  // Clears all caches
+```
+
+---
+
+## How stats feed leaderboards
+
+1. Define stats in the Developer Portal (for example, `KILLS` with aggregation `Sum`).
+2. Define a leaderboard in the Developer Portal that reads from that stat (for example, `KILLS_LB` ranking players by their `KILLS` sum).
+3. Use `StatsService.IngestStatAsync("KILLS", 1)` in your game code when the player gets a kill.
+4. The stat is updated on the EOS backend, and the leaderboard ranking is recalculated automatically.
+5. Query the updated ranking using `EOSLeaderboardManager.QueryRanks("KILLS_LB", ...)`.
+
+```csharp
+// Ingest a stat
+await StatsService.Instance.IngestStatAsync("KILLS", 1);
+
+// Query the leaderboard
+var lbManager = EOSManager.Instance.GetOrCreateManager<EOSLeaderboardManager>();
+lbManager.QueryRanks("KILLS_LB", result => {
+    lbManager.GetCachedLeaderboardRecords(out var records);
+    // Display records
+});
+```
+
+---
+
+## Direct interface access
+
+```csharp
+var statsInterface = EOSManager.Instance.GetEOSStatsInterface();
+var leaderboardsInterface = EOSManager.Instance.GetEOSLeaderboardsInterface();
+```

@@ -1,97 +1,99 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "EOS Plugin for Unity"
+description: "Bring Epic Online Services to your Unity game — cross-platform multiplayer, authentication, achievements, and more, packaged as a UPM plugin."
 ---
 
-## Setting up
+The EOS Plugin for Unity integrates Epic Online Services (EOS) into your Unity project through a Unity Package Manager (UPM) package. It handles the platform-specific native code, Unity Editor tooling, and lifecycle management so you can focus on building your game.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add the plugin to your Unity project via tarball or Git URL.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Configure the Plugin" icon="gear" href="/configure-plugin">
+    Connect your EOS Developer Portal credentials to the plugin.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Authentication" icon="key" href="/guides/authentication">
+    Learn the Auth and Connect login flows with real code examples.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Sample Walkthroughs" icon="play" href="/samples/lobbies">
+    Explore feature-by-feature walkthroughs using the bundled sample scenes.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Supported EOS features
 
-Everything you need to create world-class documentation.
+The plugin covers the full breadth of the EOS SDK:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Multiplayer" icon="users" href="/samples/lobbies">
+    Lobbies, Sessions, Matchmaking, and NAT P2P networking.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Authentication" icon="shield" href="/guides/authentication">
+    Epic Account, Steam, Discord, Apple ID, and more.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Player Progress" icon="trophy" href="/samples/achievements">
+    Achievements, Leaderboards, Stats, and Player Data Storage.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Anti-Cheat" icon="lock" href="/guides/anti-cheat">
+    Easy Anti-Cheat (EAC) with automated Unity build integration.
   </Card>
-</Columns>
+  <Card title="Social Overlay" icon="comment" href="/guides/social-overlay">
+    Epic's built-in social UI for friends, invites, and chat.
+  </Card>
+  <Card title="Voice Chat" icon="microphone" href="/guides/voice">
+    Lobby-integrated voice with press-to-talk support.
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Getting started
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Create an Epic Developer account">
+    Sign up at the [Epic Games Developer Portal](https://dev.epicgames.com/portal) and create a Product with a Client, Sandbox, and Deployment.
+  </Step>
+  <Step title="Add the plugin to your Unity project">
+    Install via UPM tarball or Git URL. See [Installation](/installation) for step-by-step instructions.
+  </Step>
+  <Step title="Configure your credentials">
+    Open **EOS Plugin → EOS Configuration** in Unity and paste your Product ID, Sandbox ID, Deployment ID, Client ID, and Client Secret. See [Configure the Plugin](/configure-plugin).
+  </Step>
+  <Step title="Import samples and start building">
+    Import the bundled sample scenes via the Package Manager to see every EOS feature in action. Follow the [Sample Walkthroughs](/samples/achievements) for guided tours.
+  </Step>
+</Steps>
+
+## Platform support
+
+The plugin supports **11 platforms** out of the box:
+
+| Platform | Status |
+|---|---|
+| Windows (x64) | Supported |
+| macOS | Supported |
+| Linux | Supported |
+| Android | Supported |
+| iOS | Supported |
+| Nintendo Switch / Switch 2 | Supported |
+| Xbox One / Xbox Series X\|S | Supported |
+| PlayStation 4 / PlayStation 5 | Supported |
+
+<Note>
+Console platform support requires additional access. See the [Console Support](/platforms/console) page and [Epic's Console Developer Access guide](https://dev.epicgames.com/docs/dev-portal/organization-management#console-developer-access).
+</Note>
+
+## Why use this plugin?
+
+<CardGroup cols={2}>
+  <Card title="Handles native initialization" icon="microchip">
+    The plugin ensures the EOS SDK and Social Overlay are initialized before Unity's graphics system starts — something that requires native code you'd otherwise write yourself.
+  </Card>
+  <Card title="Unity Editor friendly" icon="cube">
+    Custom DLL loading and unloading lets you change EOS configuration and re-run in the editor without restarting Unity.
+  </Card>
+  <Card title="Ships with the EOS SDK" icon="box">
+    Every release bundles the correct version of the EOS SDK, so you always get a tested, compatible combination.
+  </Card>
+  <Card title="Netcode for GameObjects" icon="network-wired">
+    Includes a sample EOS transport layer for Unity's Netcode for GameObjects, making it easy to swap in EOS as your networking backend.
+  </Card>
+</CardGroup>

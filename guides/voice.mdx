@@ -1,0 +1,72 @@
+---
+title: "Voice Chat"
+description: "Enable and configure real-time voice chat in lobbies using the EOS Voice interface and RTC options."
+---
+
+## Overview
+
+The EOS Plugin supports **voice chat with lobbies** using the Epic Online Services Real-Time Communication (RTC) interface. Voice is tied to the Lobby system — players in the same lobby can speak to each other without any additional matchmaking or server infrastructure.
+
+Features include:
+- Automatic voice sessions for lobby members
+- Press-to-talk support
+- Per-user mute and volume control
+- iOS Bluetooth audio device support
+
+---
+
+## Enabling voice in the Developer Portal
+
+Voice must be enabled for your product in the Epic Developer Portal before it will work at runtime.
+
+<Steps>
+  <Step title="Open the Developer Portal">
+    Go to the [Epic Online Services Dashboard](https://dev.epicgames.com/portal) and log in with your Epic Account.
+
+    If your account belongs to more than one organization, select the organization that owns the product you want to configure.
+  </Step>
+  <Step title="Open your product's settings">
+    Find your product on the Dashboard, then click the gear icon to open **Product Settings**.
+  </Step>
+  <Step title="Navigate to Clients">
+    Click **Clients**. If no clients exist yet, create one for your product. Refer to the Epic documentation for guidance on client creation.
+  </Step>
+  <Step title="Open the Client Policy">
+    Select the ellipsis (three dots) next to your client, then click **Client Policy**.
+  </Step>
+  <Step title="Enable Voice">
+    Scroll down to the **Voice** section and toggle the slider to **on**.
+  </Step>
+  <Step title="Enable createLobbyConference">
+    Click on **Voice** to expand its options, then enable **createLobbyConference**.
+  </Step>
+</Steps>
+
+---
+
+## RTC options and configuration
+
+Voice is managed through the EOS RTC (Real-Time Communication) interface, which is configured when creating or joining a lobby. The `EOSLobbyManager` handles RTC initialization automatically when voice is enabled for the client policy.
+
+Key RTC behaviors:
+- Each lobby creates a conference room. Members in the lobby are automatically added to the voice session.
+- You can enable or disable your own microphone input at any time.
+- You can mute or adjust the volume of individual participants.
+
+---
+
+## Press-to-talk
+
+The plugin's lobby sample includes press-to-talk support. When press-to-talk is enabled, the local player's audio input is muted by default and only transmitted while the configured key is held.
+
+Configure this in your game's input handling code using the RTC interface's mute controls to toggle audio input on key press and release.
+
+---
+
+## iOS Bluetooth audio
+
+On iOS, the EOS Plugin includes support for Bluetooth audio devices (such as wireless headsets) during voice sessions. This is handled at the platform-specific layer via `EOSManagerPlatformSpecificsiOS`.
+
+<Note>
+  Bluetooth audio on iOS requires the appropriate audio session category to be configured in your Xcode project. Ensure the `AVAudioSessionCategoryPlayAndRecord` category is set with the `allowBluetooth` option enabled.
+</Note>

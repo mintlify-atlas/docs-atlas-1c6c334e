@@ -1,0 +1,67 @@
+---
+title: "Command-Line Export"
+description: "Build and export the EOS Plugin package from the command line, suitable for CI/CD pipelines."
+---
+
+You can export the EOS Plugin as a UPM tarball entirely from the command line — no Unity Editor window required. This is the same operation as **EOS Plugin → Advanced → Create Package** followed by clicking **Create UPM Package**, making it straightforward to automate as part of a CI/CD pipeline.
+
+## The BuildPackage command
+
+The following command generates a `com.playeveryware.eos-[VERSION].tgz` file in the directory you specify:
+
+```bash
+Unity.exe -batchMode \
+    -nographics \
+    -quit \
+    -projectPath [Path to eos_plugin_for_unity root directory] \
+    -executeMethod BuildPackage.ExportPlugin \
+    -EOSPluginOutput [Absolute Path to Output]
+```
+
+<Warning>
+For this to work correctly, the repository must be fully checked out including Git LFS files. Run `git lfs install` and `git lfs pull` before invoking the command, otherwise native binary files will be missing or corrupt in the output package.
+</Warning>
+
+## Arguments
+
+### Plugin-specific argument
+
+`-EOSPluginOutput`
+
+The absolute path to the directory where the generated tarball should be placed. The output file is named `com.playeveryware.eos-[VERSION].tgz`.
+
+### Unity standard arguments
+
+The following arguments are defined by Unity. Refer to [Unity's command-line reference](https://docs.unity.com/ugs/en-us/manual/ccd/manual/UnityCCDCLI) for full details.
+
+| Argument | Description |
+|---|---|
+| `-batchMode` | Runs Unity without a graphical window (headless mode). |
+| `-nographics` | Allows the build to run on hardware without a GPU. |
+| `-quit` | Exits Unity on success or failure. |
+| `-projectPath` | Path to the root directory of the cloned repository. |
+| `-executeMethod` | The static class and method to invoke. Must be `BuildPackage.ExportPlugin`. |
+
+## CI/CD integration example
+
+A minimal CI step that exports the plugin and stores the artifact might look like this:
+
+```bash
+# Ensure LFS files are present
+git lfs install
+git lfs pull
+
+# Export the package
+Unity.exe -batchMode \
+    -nographics \
+    -quit \
+    -projectPath "$WORKSPACE/eos_plugin_for_unity" \
+    -executeMethod BuildPackage.ExportPlugin \
+    -EOSPluginOutput "$WORKSPACE/artifacts"
+```
+
+After the command finishes, the tarball at `$WORKSPACE/artifacts/com.playeveryware.eos-*.tgz` can be uploaded as a build artifact, published to a package registry, or installed directly into a downstream Unity project via **Add Package From disk…** in the Package Manager.
+
+<Tip>
+On macOS and Linux, replace `Unity.exe` with the path to your Unity installation's command-line binary, typically `/Applications/Unity/Hub/Editor/[version]/Unity.app/Contents/MacOS/Unity`.
+</Tip>

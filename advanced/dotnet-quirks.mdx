@@ -1,0 +1,65 @@
+---
+title: ".NET & Unity Compatibility"
+description: "API compatibility level interactions, namespace availability, and common .NET version issues when using the EOS Plugin in Unity."
+---
+
+Unity exposes a setting called **API Compatibility Level** (found in **Project Settings → Player → Other Settings**) that controls which subset of the .NET runtime is available to your scripts and packages. The EOS Plugin aims to support every API level that Unity does, but differences between .NET versions, Unity versions, and platform targets can occasionally surface compatibility issues.
+
+## API compatibility level interactions
+
+Changing the API Compatibility Level can break code — in the EOS Plugin or in other packages — because different runtime subsets include different assemblies and language features.
+
+<Warning>
+Changing the API Compatibility Level may break other plugins and code outside the EOS Plugin. Always test your full project after switching levels.
+</Warning>
+
+When a compatibility issue is caused by the EOS Plugin itself, that is a defect and should be reported as a bug. In the meantime, switching to a different API compatibility level is a valid short-term workaround while a fix is prepared.
+
+## Namespace availability issues
+
+Different versions of Unity and .NET include different assemblies by default. Adding a new feature to the EOS SDK, upgrading Unity, or changing the API compatibility level can cause namespaces and their types to disappear from your project.
+
+The general solutions, in order of preference:
+
+1. **Switch to a different Unity version** that includes the required assembly by default.
+2. **Rewrite the affected code** to use only assemblies that are available across all targeted Unity and .NET versions.
+3. **Add a `csc.rsp` reference** to explicitly include the assembly. This is rarely necessary but is an option when the two approaches above are not feasible.
+
+### Adding an assembly reference via csc.rsp
+
+Create or edit the file `Assets/csc.rsp` and add a reference flag:
+
+```bash
+-r:System.Runtime.dll
+```
+
+Replace `System.Runtime.dll` with the name of the assembly that contains the missing namespace. This tells the C# compiler to include the assembly even if Unity does not include it by default for the selected API level.
+
+<Note>
+Entries in `csc.rsp` apply to all scripts in `Assets/`. If you only need the reference for a specific assembly definition, add the reference in that assembly definition's `.asmdef` file instead.
+</Note>
+
+## Scripting define: EOS_DO_NOT_UNLOAD_SDK_ON_SHUTDOWN
+
+The EOS Plugin unloads the EOS SDK DLL when the Unity Editor stops playing so that you can change EOS configuration without restarting the editor. If this causes the editor to hang on the second play session, you can disable the unload behavior by adding the following scripting define:
+
+```
+EOS_DO_NOT_UNLOAD_SDK_ON_SHUTDOWN
+```
+
+Add this in **Project Settings → Player → Other Settings → Scripting Define Symbols**, then **restart the Unity Editor** for the define to take effect.
+
+<Warning>
+After defining `EOS_DO_NOT_UNLOAD_SDK_ON_SHUTDOWN`, any changes to the EOS configuration file require a full restart of the Unity Editor to take effect. On macOS and Linux, this define is automatically enabled because those platforms have no reliable mechanism to unload dynamic/shared libraries.
+</Warning>
+
+## Version compatibility matrix
+
+The plugin is tested against a specific combination of Unity and EOS SDK versions. At the time of this release:
+
+| Component | Version |
+|---|---|
+| Unity | 2021.3.16f1 |
+| EOS SDK | 1.19.0.3 |
+
+Using a significantly older or newer version of Unity may expose API compatibility mismatches not covered by the plugin's test matrix. If you encounter an issue, check the [CHANGELOG](/advanced/upgrading-eos) for notes on version-specific fixes before filing a bug report.

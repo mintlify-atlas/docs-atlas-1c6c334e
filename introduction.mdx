@@ -1,0 +1,126 @@
+---
+title: "Introduction"
+description: "The EOS Plugin for Unity brings Epic Online Services to your Unity project — cross-platform multiplayer, authentication, achievements, and more, packaged as a UPM plugin."
+keywords: ["epic online services", "eos", "unity", "plugin", "multiplayer", "upm"]
+---
+
+The EOS Plugin for Unity integrates [Epic Online Services (EOS)](https://dev.epicgames.com/en-US/services) into Unity as a Unity Package Manager (UPM) package. It provides free cross-platform services that connect players across all platforms and all stores, and handles the native initialization, Unity Editor tooling, and platform lifecycle management that you would otherwise need to implement yourself.
+
+## What Epic Online Services provides
+
+Epic Online Services is a free suite of online backend services for games. You don't need to publish on the Epic Games Store to use them. Features include multiplayer, matchmaking, authentication, leaderboards, achievements, cloud saves, anti-cheat, and more — all usable from any platform or store.
+
+For a full overview, see [Epic's developer documentation](https://dev.epicgames.com/docs/epic-online-services).
+
+## Why use this plugin
+
+Using the EOS SDK directly in Unity requires solving several integration problems. This plugin handles them for you.
+
+<CardGroup cols={2}>
+  <Card title="Handles Windows initialization" icon="windows">
+    The Social Overlay requires EOS to initialize before Unity's graphics system. This needs native DLL code — the plugin provides it so you don't have to write it.
+  </Card>
+  <Card title="Unity Editor friendly" icon="cube">
+    Custom DLL loading and unloading lets you change EOS configuration and re-run in the editor without restarting Unity between sessions.
+  </Card>
+  <Card title="Handles native code" icon="microchip">
+    The plugin manages memory, application lifecycle events, and input for the EOS SDK across all supported platforms, including consoles.
+  </Card>
+  <Card title="Ships with the EOS SDK" icon="box">
+    Every release bundles the correct version of the EOS SDK (currently EOS SDK 1.19.0.3), so you always get a tested, compatible combination.
+  </Card>
+  <Card title="Sample scenes and manager scripts" icon="play">
+    Importable UPM samples show how to use every EOS feature and provide copyable C# manager classes to use as a head start in your own project.
+  </Card>
+  <Card title="Netcode for GameObjects integration" icon="network-wired">
+    Includes a sample EOS transport layer for Unity's Netcode for GameObjects, making it straightforward to use EOS as your networking backend.
+  </Card>
+</CardGroup>
+
+## Supported EOS features
+
+The plugin demonstrates and supports the following EOS SDK features. Most features do not require your players to have an Epic Games account.
+
+| Feature | Supported | Requires Epic Games account |
+|:--|:-:|:-:|
+| [Achievements](https://dev.epicgames.com/docs/game-services/achievements) | ✅ | |
+| [Anti-Cheat (EAC)](https://dev.epicgames.com/docs/game-services/anti-cheat) | ✅ | |
+| [Authentication](https://dev.epicgames.com/docs/epic-account-services/auth-interface) | ✅ | ✔️ |
+| [Connect Interface](https://dev.epicgames.com/docs/game-services/eos-connect-interface) | ✅ | |
+| [Custom Invites](https://dev.epicgames.com/docs/game-services/custom-invites-interface) | ✅ | |
+| [Ecommerce](https://dev.epicgames.com/docs/epic-games-store/tech-features-config/ecom) | ✅ | ✔️ |
+| [Friends](https://dev.epicgames.com/docs/epic-account-services/eos-friends-interface) | ✅ | ✔️ |
+| [Leaderboards](https://dev.epicgames.com/docs/game-services/leaderboards) | ✅ | |
+| [Lobbies](https://dev.epicgames.com/docs/game-services/lobbies) | ✅ | |
+| [Logging Interface](https://dev.epicgames.com/docs/game-services/eos-logging-interface) | ✅ | |
+| [Metrics](https://dev.epicgames.com/docs/game-services/eos-metrics-interface) | ✅ | |
+| [NAT P2P](https://dev.epicgames.com/docs/game-services/p-2-p) | ✅ | |
+| [Platform Interface](https://dev.epicgames.com/docs/game-services/eos-platform-interface) | ✅ | |
+| [Player Data Storage](https://dev.epicgames.com/docs/game-services/player-data-storage) | ✅ | |
+| [Presence](https://dev.epicgames.com/docs/epic-account-services/eos-presence-interface) | ✅ | ✔️ |
+| [Reports](https://dev.epicgames.com/docs/game-services/reports-interface) | ✅ | |
+| [Sanctions](https://dev.epicgames.com/docs/game-services/sanctions-interface) | ✅ | |
+| [Sessions & Matchmaking](https://dev.epicgames.com/docs/game-services/sessions) | ✅ | |
+| [Social Overlay / UI Interface](https://dev.epicgames.com/docs/epic-account-services/social-overlay-overview) | ✅ | ✔️ |
+| [Stats](https://dev.epicgames.com/docs/game-services/eos-stats-interface) | ✅ | |
+| [Title Storage](https://dev.epicgames.com/docs/game-services/title-storage) | ✅ | |
+| [User Info Interface](https://dev.epicgames.com/docs/epic-account-services/eos-user-info-interface) | ✅ | ✔️ |
+| [Voice with Lobbies](https://dev.epicgames.com/docs/game-services/voice#voicewithlobbies) | ✅ | |
+| Epic Games Store Mods | ❌ | |
+| Progression Snapshot Interface | ❌ | |
+| Voice Trusted Server | ❌ | |
+
+<Note>
+  The table above reflects supported features as of December 2025. The plugin targets **EOS SDK 1.19.0.3** and **Unity 2021.3.16f1**.
+</Note>
+
+## Supported platforms
+
+The plugin supports 11 platforms out of the box:
+
+| Platform | Status |
+|---|---|
+| Windows (x64) | Supported |
+| macOS | Supported |
+| Linux | Supported |
+| Android | Supported |
+| iOS | Supported |
+| Nintendo Switch / Switch 2 | Supported |
+| Xbox One / Xbox Series X\|S | Supported |
+| PlayStation 4 / PlayStation 5 | Supported |
+
+<Note>
+  Console platforms require additional access. See [Epic's Console Developer Access guide](https://dev.epicgames.com/docs/dev-portal/organization-management#console-developer-access) for details.
+</Note>
+
+## Prerequisites
+
+Before you install the plugin, you need:
+
+- **An Epic Games account** — sign up at [epicgames.com](https://www.epicgames.com/id/register). Even if your players won't need an Epic account, you need one to configure your game in the Developer Portal.
+- **A product configured on the [Epic Games Developer Portal](https://dev.epicgames.com/portal/)** — including a Client Policy, Client, Sandbox, and Deployment.
+- **Unity 2021.3.16f1 or compatible** — the plugin is developed against Unity 2021.3.16f1. Modestly newer or older versions may work without changes or with minor tweaks.
+- **A Unity project** to integrate the plugin into.
+
+Your development environment should also satisfy [Unity's system requirements](https://docs.unity3d.com/2021.3/Documentation/Manual/system-requirements.html) and the [EOS system requirements](https://dev.epicgames.com/docs/epic-online-services/eos-get-started/system-requirements).
+
+<Tip>
+  If you haven't set up your product in the Epic Developer Portal yet, the [getting started guide](https://dev.epicgames.com/docs/epic-account-services/getting-started) walks you through creating a product, client policy, client, and application.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add the plugin to your Unity project via UPM tarball or Git URL.
+  </Card>
+  <Card title="Configure the plugin" icon="gear" href="/configure-plugin">
+    Connect your EOS Developer Portal credentials to the plugin.
+  </Card>
+  <Card title="Sample scenes" icon="play" href="/samples">
+    Import and run the bundled sample scenes to see every EOS feature in action.
+  </Card>
+  <Card title="Sample walkthroughs" icon="map" href="/samples/lobbies">
+    Follow guided, scene-by-scene walkthroughs of each EOS feature.
+  </Card>
+</CardGroup>

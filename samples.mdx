@@ -1,0 +1,131 @@
+---
+title: "Sample Scenes"
+description: "Import and run the bundled EOS Plugin sample scenes to explore every supported EOS feature."
+keywords: ["samples", "sample scenes", "import", "package manager", "standard pack", "p2p netcode", "stress test"]
+---
+
+The EOS Plugin for Unity includes a collection of sample scenes that demonstrate fully functional implementations of every supported EOS feature. Each scene is accompanied by a set of generalized manager scripts (named `EOS[Feature]Manager.cs`) that you can copy directly into your own project as a starting point.
+
+<Note>
+  The plugin must be [configured](/configure-plugin) before the sample scenes will work. If you haven't entered your Epic Developer Portal credentials yet, do that first.
+</Note>
+
+## Sample packs
+
+The plugin provides three sample packs, each imported separately through the Package Manager:
+
+| Pack | Contents |
+|---|---|
+| **Standard Pack** | Core EOS features — authentication, lobbies, achievements, leaderboards, P2P, player data, and more |
+| **Extra Pack 1: P2P Netcode** | A sample EOS transport layer for Unity's Netcode for GameObjects |
+| **Extra Pack 2: Performance Stress Test** | A stress test scene for evaluating EOS performance at scale |
+
+<Note>
+  Extra Pack 1 requires `com.unity.netcode.gameobjects` and Extra Pack 2 requires `com.unity.postprocessing`. Install these from the Package Manager before importing the corresponding extra packs.
+</Note>
+
+## Import the samples
+
+<Steps>
+  <Step title="Open the Package Manager">
+    In the Unity Editor, go to **Window → Package Manager**.
+  </Step>
+  <Step title="Select the EOS Plugin">
+    In the Package Manager, find and select **Epic Online Services Plugin for Unity** in the package list.
+  </Step>
+  <Step title="Open the Samples tab">
+    Click the **Samples** dropdown (or tab) in the package detail view on the right side of the window.
+  </Step>
+  <Step title="Import each sample pack">
+    Click **Import** next to each sample pack you want to bring in. The samples are placed in `Assets/Samples` where you can modify them freely.
+
+    Import at minimum the **Standard Pack** to get started.
+  </Step>
+  <Step title="Add scenes to Build Settings">
+    In the Unity Editor, open **File → Build Settings**.
+
+    In the **Project** window, navigate to:
+    ```text
+    Assets/Samples/PlayEveryWare EOS Plugin for Unity/[Version]/[Pack Name]/Scenes
+    ```
+
+    Select all scenes in the folder (use **Shift** to multi-select), then drag them into the **Scenes In Build** list in the Build Settings window. Repeat for each imported pack.
+
+    <Warning>
+      If you have other scenes already in your project and plan to run the samples from a build, drag a sample scene to position **0** in the Scenes In Build list before building.
+    </Warning>
+  </Step>
+</Steps>
+
+## Run in the editor
+
+<Steps>
+  <Step title="Open a sample scene">
+    In the Unity **Project** window, navigate to the imported Scenes folder and open the scene you want to run.
+  </Step>
+  <Step title="Press Play">
+    Click the **Play** button at the top of the Unity Editor.
+  </Step>
+  <Step title="Log in">
+    When the scene loads, log in using one of the available authentication methods:
+
+    - **Account Portal** or **PersistentAuth** — easiest for a first login
+    - **Dev Auth** — faster for iteration once you've logged in at least once
+
+    To explore features that don't require an Epic Games account, see the [feature table](/introduction#supported-eos-features) for which features are available without one.
+  </Step>
+</Steps>
+
+<Note>
+  The **Social Overlay** feature is not supported in the Unity Editor. To test the Social Overlay, run a build instead.
+</Note>
+
+## Run from a build
+
+<Steps>
+  <Step title="Open Build Settings">
+    In the Unity Editor, go to **File → Build Settings**.
+  </Step>
+  <Step title="Choose your platform and build">
+    Select your target platform and configure any platform-specific settings, then click **Build** as you normally would.
+  </Step>
+  <Step title="Run the build">
+    Run the resulting build on your target machine.
+
+    <Warning>
+      On **Windows**, launch the build by running the `EOSBootstrapper.exe` application — not the game application itself. The bootstrapper ensures the EOS overlay is initialized correctly before the game starts. This is why **Build And Run** in the editor may not behave as expected for Windows builds.
+    </Warning>
+  </Step>
+  <Step title="Log in">
+    When the sample loads, log in with your chosen authentication method. **Account Portal** or **PersistentAuth** is easiest for an initial test run.
+  </Step>
+</Steps>
+
+<Note>
+  Windows players need the latest **Microsoft Visual C++ Redistributable** installed to run distributed builds that use the EOS SDK.
+</Note>
+
+## Available scenes
+
+The Standard Pack includes scenes for every supported EOS feature. Use the **Select Demo Scene** dropdown in the running application to switch between them.
+
+| Scene | EOS Feature | Walkthrough |
+|---|---|---|
+| Auth & Friends | Authentication, Connect Interface, Friends, Presence | [/samples/achievements](/samples/achievements) |
+| Achievements | Achievements | [/samples/achievements](/samples/achievements) |
+| Lobbies | Lobbies, Voice with Lobbies | [/samples/lobbies](/samples/lobbies) |
+| Sessions & Matchmaking | Sessions | [/samples/sessions-matchmaking](/samples/sessions-matchmaking) |
+| Peer 2 Peer | NAT P2P | [/samples/p2p](/samples/p2p) |
+| Player Data Storage | Player Data Storage | [/samples/player-data-storage](/samples/player-data-storage) |
+| Title Storage | Title Storage | [/samples/player-data-storage](/samples/player-data-storage) |
+| Leaderboards | Leaderboards, Stats | [/samples/leaderboards-stats](/samples/leaderboards-stats) |
+| Store | Ecommerce | [/samples/store](/samples/store) |
+| Metrics | Metrics | [/samples/leaderboards-stats](/samples/leaderboards-stats) |
+| Custom Invites | Custom Invites | [/samples/lobbies](/samples/lobbies) |
+| Player Reports & Sanctions | Reports, Sanctions | [/samples/achievements](/samples/achievements) |
+
+The **Extra Pack 1** scene demonstrates a P2P transport for Netcode for GameObjects. See [/samples/p2p](/samples/p2p) for the walkthrough.
+
+<Tip>
+  The manager scripts included with the samples (for example, `EOSFriendsManager`, `EOSLobbiesManager`) are designed to be copied into your own project. They provide a Unity-idiomatic wrapper around each EOS SDK interface and can be used independently of the sample scenes themselves.
+</Tip>

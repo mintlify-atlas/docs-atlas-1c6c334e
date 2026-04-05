@@ -1,0 +1,103 @@
+---
+title: "Steam Integration"
+description: "Log in with a Steam Account using External Auth and a Steam session ticket, with support for Steamworks.NET and Facepunch.Steamworks."
+---
+
+## Overview
+
+The EOS SDK supports Steam as an external identity provider. Players can log in using their Steam Account via a Steam session ticket, which is passed to EOS as an External Auth credential. This flow is available on Windows, macOS, and Linux.
+
+---
+
+## Prerequisites
+
+<Steps>
+  <Step title="Install Steam SDK 1.57 or later">
+    The EOS Plugin requires Steam SDK version `1.57` at minimum. Make sure your Steam SDK C# wrapper also supports this version.
+  </Step>
+  <Step title="Add Steam as an Identity Provider">
+    In the [Epic Developer Portal](https://dev.epicgames.com/docs/dev-portal/identity-provider-management#steam), add Steam as an Identity Provider for your product. This links Steam accounts to your EOS product.
+  </Step>
+</Steps>
+
+---
+
+## C# wrappers for the Steam SDK
+
+The Steam SDK ships as C++ libraries. To use it in Unity, you need a C# wrapper. Two open-source wrappers are supported by the plugin:
+
+<CardGroup cols={2}>
+  <Card title="Steamworks.NET" icon="github" href="https://github.com/rlabrecque/Steamworks.NET">
+    A direct C# port of the Steamworks API. Well-maintained and widely used in the Unity community.
+  </Card>
+  <Card title="Facepunch.Steamworks" icon="github" href="https://github.com/Facepunch/Facepunch.Steamworks">
+    A higher-level C# wrapper around the Steamworks API with a more idiomatic C# interface.
+  </Card>
+</CardGroup>
+
+<Warning>
+  Verify that the wrapper you choose supports Steam SDK version `1.57` or later before integrating it.
+</Warning>
+
+The plugin includes sample scenes for both wrappers. Refer to the sample scenes to see how each wrapper is used to retrieve a session ticket and pass it to the EOS login flow.
+
+---
+
+## Steam session ticket login
+
+Steam login uses the `ExternalAuth` login credential type with `SteamSessionTicket` as the external credential type. Retrieve the Steam user ID and session ticket from the Steam wrapper, then pass them to `StartLoginWithLoginTypeAndToken`:
+
+```csharp
+public void StartLoginWithSteam(EOSManager.OnAuthLoginCallback onLoginCallback)
+{
+    string steamId = GetSteamID();
+    string steamToken = GetSessionTicket();
+    if (steamId == null || steamToken == null)
+    {
+        // Persistent Login Failed, handle the fail case here
+        return;
+    }
+    else
+    {
+        EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+            Epic.OnlineServices.Auth.LoginCredentialType.ExternalAuth,
+            Epic.OnlineServices.ExternalCredentialType.SteamSessionTicket,
+            steamId,
+            steamToken,
+            onLoginCallback);
+    }
+}
+```
+
+The `GetSteamID()` and `GetSessionTicket()` implementations depend on which C# wrapper you are using. Both Steamworks.NET and Facepunch.Steamworks samples in the plugin demonstrate how to retrieve these values.
+
+---
+
+## Handling the InvalidUser result
+
+When a Steam session ticket login succeeds but the Steam account has never been linked to an Epic Account for this product, EOS returns `Result.InvalidUser`. In this case, prompt the player to link or create an Epic Account:
+
+```csharp
+else if (loginCallbackInfo.ResultCode == Epic.OnlineServices.Result.InvalidUser)
+{
+    EOSManager.Instance.AuthLinkExternalAccountWithContinuanceToken(
+        loginCallbackInfo.ContinuanceToken, 
+        LinkAccountFlags.NoFlags,
+        (Epic.OnlineServices.Auth.LinkAccountCallbackInfo linkAccountCallbackInfo) =>
+    {
+        if (linkAccountCallbackInfo.ResultCode == Result.Success)
+        {
+            // Proceed to Connect Login
+            StartConnectLoginWithLoginCallbackInfo(loginCallbackInfo);
+        }
+    });
+}
+```
+
+See the [Authentication](/guides/authentication) guide for the full login flow, including Connect Login after Auth Login succeeds.
+
+---
+
+## Disabling Steam integration
+
+To disable Steam integration in a build, delete the configuration file `Assets/StreamingAssets/EOS/eos_steam_config.json` before building. Without this file, the Steam login path is inactive.

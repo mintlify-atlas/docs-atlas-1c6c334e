@@ -1,0 +1,71 @@
+---
+title: "Store (Ecommerce) Sample"
+description: "Integrate the Epic Games Store checkout flow into your game using the EOS Ecommerce interface and EOSEcomManager."
+---
+
+The Store sample demonstrates the EOS [Ecommerce interface](https://dev.epicgames.com/docs/epic-games-store/services/ecom/ecom-overview), which lets you surface Epic Games Store offers inside your game and open the Epic checkout flow for players to complete a purchase.
+
+<Warning>
+This feature **requires an Epic Games account**. Players must be logged in through the Epic Account Services Auth interface — Connect-only logins are not sufficient. Ensure you use **Account Portal** or **Dev Auth** login when testing this sample.
+</Warning>
+
+## What you can do in this sample
+
+- Query and display available offers for your product from the Epic Games Store
+- Open the Epic Store checkout page with a specific offer pre-loaded in the cart
+- Refresh the offer list to pick up catalog changes
+
+## Prerequisites
+
+| Requirement | Details |
+|---|---|
+| Epic Games account | **Required** — players must be authenticated via Epic Account Services |
+| Login type | Account Portal or Dev Auth |
+| Developer Portal setup | Offers must be configured in the Epic Games Store back-end for your product |
+| Platform | Full checkout overlay is supported on PC; see the mobile note below |
+
+## Scene walkthrough
+
+<Steps>
+  <Step title="Launch the sample and log in with an Epic account">
+    Open the **Store** sample scene and press **Play**. Log in using **Account Portal** or **Dev Auth** — both require an Epic Games account. Connect-only login will not grant access to the Ecom interface.
+  </Step>
+  <Step title="Query available offers">
+    Click **Query Offers** to fetch the current catalog for your product from the Epic Games Store back-end. The scene populates with the available offers. In the sample, two test offers appear:
+
+    - **CaliforniumGeneralAudience**
+    - **DevCaliforniumAudience**
+  </Step>
+  <Step title="Open the checkout page">
+    Click the **Checkout** button next to any offer. The Epic Games Store checkout overlay opens with that offer pre-loaded in the cart. The player completes or cancels the purchase inside the Epic overlay — your game code receives a callback with the outcome.
+  </Step>
+</Steps>
+
+## Mobile platform note
+
+<Note>
+As of EOS Unity Plugin 4.1.0, only the **Ecom Overlay** is supported on mobile platforms. The full Social Overlay (friends, achievements, etc.) is not available on mobile. The checkout flow on mobile opens the Epic Games Store checkout in an overlay within the app.
+
+The mobile Epic Games Store is currently in closed beta.
+</Note>
+
+## Manager class
+
+Ecommerce functionality is handled by **`EOSEcomManager`**. It wraps the EOS `EcomInterface` and covers offer querying, checkout initiation, entitlement verification, and purchase callback handling. Use it as a reference when integrating store purchases into your own project.
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Authentication guide" icon="key" href="/guides/authentication">
+    Auth interface login flows and when to use Epic Account Services vs. Connect.
+  </Card>
+  <Card title="Epic Game Store guide" icon="store" href="/guides/epic-game-store">
+    How to configure your product in the Epic Games Store back-end.
+  </Card>
+  <Card title="EOS Ecommerce docs" icon="cart-shopping" href="https://dev.epicgames.com/docs/epic-games-store/services/ecom/ecom-overview">
+    Full reference for the EOS Ecom interface and Epic Games Store integration.
+  </Card>
+  <Card title="Social Overlay guide" icon="comment" href="/guides/social-overlay">
+    The Epic Social Overlay surfaces store and social features across your game.
+  </Card>
+</CardGroup>

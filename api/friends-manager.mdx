@@ -1,0 +1,282 @@
+---
+title: "EOSFriendsManager"
+description: "Wrapper for the EOS Friends, UserInfo, and Presence interfaces. Queries and caches the local user's friends list, presence data, and user search results."
+---
+
+`EOSFriendsManager` is a sample sub-manager that wraps the EOS Friends Interface, UserInfo Interface, and Presence Interface. It caches the friends list locally, tracks presence status, and provides methods to query, invite, accept, and reject friends.
+
+## Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices.Samples;
+```
+
+## Access
+
+```csharp
+var friendsManager = EOSManager.Instance.GetOrCreateManager<EOSFriendsManager>();
+```
+
+`GetOrCreateManager<T>()` returns a cached instance or creates one. The constructor immediately acquires handles to the Friends, UserInfo, Presence, and Connect interfaces.
+
+<Warning>
+Friends functionality requires Epic Account authentication (a valid `EpicAccountId`). Connect-only users (without an Epic Account) cannot access the friends list.
+</Warning>
+
+---
+
+## Data types
+
+### FriendData
+
+```csharp
+public class FriendData
+{
+    public EpicAccountId LocalUserId;
+    public EpicAccountId UserId;
+    public ProductUserId UserProductUserId;
+    public string Name;
+    public FriendsStatus Status;
+    public PresenceInfo Presence;
+
+    public bool IsFriend();
+    public bool IsOnline();
+}
+```
+
+### PresenceInfo
+
+```csharp
+public class PresenceInfo
+{
+    public Status Status;    // Epic.OnlineServices.Presence.Status
+    public string RichText;
+    public string Application;
+    public string Platform;
+    public string JoinInfo;
+}
+```
+
+---
+
+## Methods
+
+### QueryFriends
+
+```csharp
+public void QueryFriends(OnFriendsCallback QueryFriendsCompleted)
+```
+
+Queries the server for the local user's friends list. On success, populates the internal cache with `FriendData` entries, including presence and user info, and sets the dirty flag.
+
+<ParamField path="QueryFriendsCompleted" type="OnFriendsCallback">
+  Callback invoked when the query completes. `Result.Success` indicates the cache has been refreshed. Pass `null` to ignore the callback.
+</ParamField>
+
+```csharp
+friendsManager.QueryFriends(result => {
+    if (result == Result.Success)
+    {
+        friendsManager.GetCachedFriends(out var friends);
+        foreach (var kv in friends)
+        {
+            Debug.Log($"{kv.Value.Name} is {kv.Value.Status}");
+        }
+    }
+});
+```
+
+---
+
+### GetCachedFriends
+
+```csharp
+public bool GetCachedFriends(out Dictionary<EpicAccountId, FriendData> Friends)
+```
+
+Returns the locally cached friends dictionary. The `bool` return value indicates whether the cache has changed since the last time this method was called (dirty flag pattern).
+
+<ParamField path="Friends" type="Dictionary<EpicAccountId, FriendData>" required>
+  Out parameter. The cached dictionary of friends keyed by `EpicAccountId`.
+</ParamField>
+
+<ResponseField name="returns" type="bool">
+  `true` if the cache has changed since the last call, `false` if it is unchanged.
+</ResponseField>
+
+---
+
+### GetCachedSearchResults
+
+```csharp
+public bool GetCachedSearchResults(out Dictionary<EpicAccountId, FriendData> SearchResults)
+```
+
+Returns the cached user search results from the most recent `QueryUserInfo(string, ...)` call. Uses the same dirty flag pattern as `GetCachedFriends`.
+
+---
+
+### QueryUserInfo (by display name)
+
+```csharp
+public void QueryUserInfo(string displayName, OnFriendsCallback QueryUserInfoCompleted)
+```
+
+Searches for a user by their Epic display name and populates `CachedSearchResults` on success.
+
+<ParamField path="displayName" type="string" required>
+  The display name to search for.
+</ParamField>
+
+<ParamField path="QueryUserInfoCompleted" type="OnFriendsCallback">
+  Callback invoked when the search completes.
+</ParamField>
+
+---
+
+### QueryUserInfo (by EpicAccountId)
+
+```csharp
+public void QueryUserInfo(EpicAccountId targetUserId, OnFriendsCallback QueryUserInfoCompleted)
+```
+
+Queries the UserInfo interface for a specific user by their `EpicAccountId` and updates the cached friends data with the result.
+
+---
+
+### AddFriend
+
+```csharp
+public void AddFriend(EpicAccountId friendUserId)
+```
+
+Sends a friend invitation to the specified user. Re-queries the friends list automatically after the invite is sent.
+
+<ParamField path="friendUserId" type="EpicAccountId" required>
+  The Epic Account ID of the user to invite.
+</ParamField>
+
+---
+
+### AcceptInvite
+
+```csharp
+public void AcceptInvite(EpicAccountId friendUserId, OnFriendsCallback AcceptInviteCompleted)
+```
+
+Accepts a pending friend invitation from the specified user.
+
+<ParamField path="friendUserId" type="EpicAccountId" required>
+  The Epic Account ID of the user whose invitation to accept.
+</ParamField>
+
+<ParamField path="AcceptInviteCompleted" type="OnFriendsCallback">
+  Callback invoked with the result.
+</ParamField>
+
+---
+
+### RejectInvite
+
+```csharp
+public void RejectInvite(EpicAccountId friendUserId, OnFriendsCallback RejectInviteCompleted)
+```
+
+Rejects a pending friend invitation from the specified user.
+
+---
+
+### SearchFriendList
+
+```csharp
+public void SearchFriendList(string displayName)
+```
+
+Performs a local (in-memory) search of the cached friends list by display name. Results are stored in `CachedSearchResults`. This does not make a server request.
+
+---
+
+### ShowFriendsOverlay
+
+```csharp
+public void ShowFriendsOverlay(OnFriendsCallback ShowFriendsOverlayCompleted)
+```
+
+Opens the EOS Social Overlay friends panel via the UI Interface.
+
+<ParamField path="ShowFriendsOverlayCompleted" type="OnFriendsCallback">
+  Callback invoked when the overlay is shown.
+</ParamField>
+
+---
+
+### HideFriendsOverlay
+
+```csharp
+public void HideFriendsOverlay(OnFriendsCallback HideFriendsOverlayCompleted)
+```
+
+Closes the EOS Social Overlay friends panel.
+
+---
+
+### SubscribeToFriendUpdates
+
+```csharp
+public void SubscribeToFriendUpdates(EpicAccountId userId)
+```
+
+Registers for friend status change notifications and presence change notifications for the given user. Call this after login. The manager subscribes to both `AddNotifyFriendsUpdate` and `AddNotifyOnPresenceChanged` internally.
+
+---
+
+### GetDisplayName
+
+```csharp
+public string GetDisplayName(EpicAccountId targetAccountId)
+```
+
+Returns the cached display name for a friend. Returns `string.Empty` if the user is not in the cache.
+
+---
+
+### GetAccountMapping
+
+```csharp
+public EpicAccountId GetAccountMapping(ProductUserId targetUserId)
+```
+
+Looks up the `EpicAccountId` for a given `ProductUserId` in the cached friends list. Returns an empty (invalid) `EpicAccountId` if not found.
+
+---
+
+### OnLoggedIn / OnLoggedOut
+
+```csharp
+public void OnLoggedIn()
+public void OnLoggedOut()
+```
+
+Call `OnLoggedIn()` after a successful Auth login to trigger an initial `QueryFriends` and subscribe to updates. Call `OnLoggedOut()` to unsubscribe from notifications.
+
+---
+
+## Callback delegate
+
+```csharp
+public delegate void OnFriendsCallback(Result result);
+```
+
+Used by all async operations. `Result.Success` indicates the operation completed successfully.
+
+---
+
+## Direct interface access
+
+To use the Friends Interface directly without the manager:
+
+```csharp
+var friendsInterface = EOSManager.Instance.GetEOSFriendsInterface();
+var presenceInterface = EOSManager.Instance.GetEOSPresenceInterface();
+var userInfoInterface = EOSManager.Instance.GetEOSUserInfoInterface();
+```

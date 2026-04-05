@@ -1,0 +1,66 @@
+---
+title: "Console platforms"
+description: "EOS Plugin for Unity support for Nintendo Switch, Nintendo Switch 2, Xbox One, Xbox Series X|S, PlayStation 4, and PlayStation 5."
+---
+
+The EOS Plugin supports the following console platforms:
+
+- **Nintendo Switch**
+- **Nintendo Switch 2**
+- **Xbox One**
+- **Xbox Series X\|S**
+- **PlayStation 4**
+- **PlayStation 5**
+
+## Access requirements
+
+Console platform support is distributed through **private, restricted repositories** due to NDA requirements with Nintendo, Microsoft, and Sony. The code is not included in the public EOS Plugin repository.
+
+To gain access, you must go through Epic's console developer access process:
+
+1. Ensure your organization is registered on the [Epic Games Developer Portal](https://dev.epicgames.com/portal).
+2. Follow Epic's [Console Developer Access guide](https://dev.epicgames.com/docs/dev-portal/organization-management#console-developer-access) to request access for your target platforms.
+3. Once approved, you will receive access to the relevant restricted repositories.
+
+<Note>
+Each console platform (Nintendo, Microsoft, Sony) has its own separate approval process and restricted repository. You must request access for each platform individually.
+</Note>
+
+## Login types by console platform
+
+Console platforms use External Auth (first-party credentials) rather than the Account Portal flow.
+
+| Platform | Account Portal | Persistent Auth | External Auth | Exchange Code | Dev Auth |
+|---|---|---|---|---|---|
+| Nintendo Switch | Yes | Yes | Yes (first party) | No | No |
+| Nintendo Switch 2 | Yes | Yes | Yes (first party) | No | No |
+| Xbox (GDK) | No | No | Yes | No | No |
+| PlayStation 4 | No | No | Yes | No | No |
+| PlayStation 5 | No | No | Yes | No | No |
+
+## Supported EOS features on consoles
+
+Console platforms support the core EOS Game Services features through the Connect interface using first-party credentials. The Social Overlay (Epic's built-in social UI) is not available on console platforms.
+
+<Warning>
+The Social Overlay is not supported on any console platform.
+</Warning>
+
+## Getting access
+
+<Steps>
+  <Step title="Register on the Epic Games Developer Portal">
+    If your organization is not yet registered, create an account at [dev.epicgames.com/portal](https://dev.epicgames.com/portal).
+  </Step>
+  <Step title="Request console developer access">
+    Follow the [Console Developer Access](https://dev.epicgames.com/docs/dev-portal/organization-management#console-developer-access) guide in the Epic documentation. You will need to provide proof of enrollment in the relevant console developer programs (Nintendo Developer Program, Microsoft's ID@Xbox or Xbox Developer Program, PlayStation Partners).
+  </Step>
+  <Step title="Access the restricted repository">
+    Once Epic approves your request, you will receive access to the private repository containing the console-specific plugin code. Clone it and integrate it into your Unity project alongside the public EOS Plugin package.
+  </Step>
+</Steps>
+
+## Further reading
+
+- [Console Developer Access (Epic documentation)](https://dev.epicgames.com/docs/dev-portal/organization-management#console-developer-access)
+- [Platform support overview](/platforms/overview)

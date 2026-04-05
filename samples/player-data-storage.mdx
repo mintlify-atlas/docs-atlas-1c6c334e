@@ -1,0 +1,89 @@
+---
+title: "Player Data Storage Sample"
+description: "Store and retrieve player-specific data in EOS cloud storage using the EOSPlayerDataStorageManager and the Player Data Storage interface."
+---
+
+The Player Data Storage sample demonstrates the EOS [Player Data Storage interface](https://dev.epicgames.com/docs/game-services/player-data-storage), which lets you store arbitrary player-specific data — save files, inventories, preferences — on Epic's cloud servers. The sample uses a faux inventory system to illustrate file creation, upload, download, and deletion.
+
+<Note>
+This feature does **not** require an Epic Games account. Players authenticate through the Connect interface using any supported identity provider.
+</Note>
+
+## What you can do in this sample
+
+- Create a named inventory file in the cloud
+- Browse all cloud files for the currently logged-in player
+- Download a file from the cloud and inspect its contents locally
+- Add items to the local inventory and upload the updated file back to the cloud
+- Duplicate or delete existing cloud files
+- Refresh the file list to sync with the latest cloud state
+
+## Prerequisites
+
+| Requirement | Details |
+|---|---|
+| Epic Games account | Not required |
+| Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+| Encryption key | An **Encryption Key** must be set in the EOS Plugin configuration — Player Data Storage encrypts all data at rest |
+
+<Warning>
+Player Data Storage requires a valid **Encryption Key** in the plugin configuration. Without it, upload and download operations will fail. Set the key under **EOS Plugin → EOS Configuration** in the Unity Editor.
+</Warning>
+
+## Scene walkthrough
+
+<Steps>
+  <Step title="Launch the sample and log in">
+    Open the **Player Data Storage** sample scene and press **Play**. Log in with your preferred authentication type. The scene loads with a file management panel on the left and a remote file viewer on the right.
+  </Step>
+  <Step title="Create a new inventory file">
+    Type a filename in the **Enter filename** field and click **New Inventory File**. This creates an empty inventory file with that name in the EOS cloud under your player's product user ID. The new file appears in the **Files** list.
+  </Step>
+  <Step title="Browse and select cloud files">
+    The **Files** window lists all cloud files for the current player. Click a file to select it — its details appear in the **Remote View** panel on the right, showing the file's metadata and content from the last upload.
+  </Step>
+  <Step title="Download a file">
+    With a file selected in the **Files** list, click **Download** to pull the file contents from the cloud to local disk. Once downloaded, the local inventory editor reflects the file's contents.
+  </Step>
+  <Step title="Edit the local inventory and upload">
+    Use the **Add Item** dropdown to pick an item and add it to the local inventory. Click **Upload** to push the updated local inventory back to the cloud, overwriting the previous version of the file.
+  </Step>
+  <Step title="Duplicate or delete files">
+    Select a file in the **Files** list and use the action buttons:
+
+    - **Refresh** — re-fetches the file list from the cloud
+    - **Duplicate** — creates a copy of the selected file in the cloud
+    - **Delete** — permanently removes the selected file from the cloud
+  </Step>
+</Steps>
+
+## Title Storage (read-only game data)
+
+Player Data Storage is for **player-specific** data that each player owns and can write to. If you need to store **game-wide** or **platform-specific** data that only your backend can write — such as configuration files, balance tables, or localization assets — use the [Title Storage interface](https://dev.epicgames.com/docs/game-services/title-storage) instead.
+
+Title Storage supports tag-based and filename-based file searches and is read-only from the client side. The **Title Storage** sample scene (included in the plugin) demonstrates tag search, file search, and content viewing.
+
+<Note>
+Title Storage files are shared across all players for a given product and deployment. Player Data Storage files are isolated per product user ID.
+</Note>
+
+## Manager class
+
+Player Data Storage functionality is handled by **`EOSPlayerDataStorageManager`**. It wraps the EOS `PlayerDataStorageInterface` and manages file query, download, upload, duplicate, and delete operations, as well as the encryption/decryption pipeline. Use it as a starting point for your own cloud save implementation.
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Authentication guide" icon="key" href="/guides/authentication">
+    Connect interface login flows for features that don't require an Epic account.
+  </Card>
+  <Card title="EOS Player Data Storage docs" icon="cloud" href="https://dev.epicgames.com/docs/game-services/player-data-storage">
+    Full reference for the EOS Player Data Storage interface.
+  </Card>
+  <Card title="EOS Title Storage docs" icon="database" href="https://dev.epicgames.com/docs/game-services/title-storage">
+    Read-only game-wide file storage with tag and filename filtering.
+  </Card>
+  <Card title="Achievements sample" icon="trophy" href="/samples/achievements">
+    Combine cloud saves with achievement tracking for a complete progression system.
+  </Card>
+</CardGroup>

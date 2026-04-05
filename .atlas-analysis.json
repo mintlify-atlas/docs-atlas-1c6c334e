@@ -1,0 +1,126 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "EOS Plugin for Unity",
+  "projectDescription": "A Unity Package Manager plugin that integrates Epic Online Services (EOS) into Unity games, providing cross-platform multiplayer, authentication, achievements, and social features.",
+  "theme": "palm",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "configure-plugin",
+              "samples"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/anti-cheat",
+              "guides/social-overlay",
+              "guides/voice",
+              "guides/steam-integration",
+              "guides/epic-game-store"
+            ]
+          },
+          {
+            "group": "Platform Support",
+            "pages": [
+              "platforms/overview",
+              "platforms/android",
+              "platforms/ios",
+              "platforms/macos",
+              "platforms/linux",
+              "platforms/console"
+            ]
+          },
+          {
+            "group": "Sample Walkthroughs",
+            "pages": [
+              "samples/achievements",
+              "samples/lobbies",
+              "samples/sessions-matchmaking",
+              "samples/p2p",
+              "samples/player-data-storage",
+              "samples/leaderboards-stats",
+              "samples/store"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/il2cpp-setup",
+              "advanced/command-line-export",
+              "advanced/dotnet-quirks",
+              "advanced/disable-per-platform",
+              "advanced/upgrading-eos",
+              "advanced/faq"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Classes",
+            "pages": [
+              "api/eos-manager",
+              "api/platform-interface",
+              "api/config"
+            ]
+          },
+          {
+            "group": "Managers & Services",
+            "pages": [
+              "api/achievements-service",
+              "api/friends-manager",
+              "api/lobbies-manager",
+              "api/sessions-manager",
+              "api/p2p-manager",
+              "api/stats-manager"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Full EOS SDK integration for Unity via UPM package",
+    "Cross-platform support: Windows, macOS, Linux, iOS, Android, Nintendo Switch, Xbox, PlayStation",
+    "Authentication with Epic Account, Steam, Discord, Apple, and more",
+    "Multiplayer via Lobbies, Sessions, and NAT P2P",
+    "Achievements, Leaderboards, Stats, and Player Data Storage",
+    "Easy Anti-Cheat (EAC) integration with automated build steps",
+    "Epic Social Overlay and Voice chat support",
+    "Netcode for GameObjects transport layer sample",
+    "Sample scenes with manager scripts for each supported EOS feature",
+    "Unity Editor tooling for plugin configuration and build automation"
+  ],
+  "publicApiSurface": [
+    "EOSManager.Instance",
+    "EOSManager.Instance.StartLoginWithLoginTypeAndToken()",
+    "EOSManager.Instance.StartPersistentLogin()",
+    "EOSManager.Instance.StartConnectLoginWithEpicAccount()",
+    "EOSManager.Instance.GetEOSPlatformInterface()",
+    "EOSManager.Instance.GetEOSAchievementInterface()",
+    "EOSManager.Instance.GetOrCreateManager<T>()",
+    "EOSManager.Instance.AuthLinkExternalAccountWithContinuanceToken()",
+    "EOSManager.Instance.CreateConnectUserWithContinuanceToken()",
+    "EOSManager.Instance.GetCommandLineArgsFromEpicLauncher()",
+    "AchievementsService.Instance",
+    "EOSFriendsManager",
+    "EOSLobbyManager",
+    "EOSSessionsManager",
+    "IEOSSubManager",
+    "IPlatformSpecifics"
+  ]
+}

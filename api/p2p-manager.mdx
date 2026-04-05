@@ -1,0 +1,265 @@
+---
+title: "P2P networking"
+description: "Peer-to-peer packet sending and receiving using the EOS P2P Interface. Includes EOSPeer2PeerManager and EOSTransportManager for Netcode for GameObjects."
+---
+
+The EOS P2P Interface provides NAT punch-through and encrypted peer-to-peer packet exchange. It does not require a relay server for most NAT configurations. The plugin provides two layers of abstraction:
+
+- **`EOSPeer2PeerManager`** — a sample manager for manual packet sending and receiving (text chat and coordinate messages)
+- **`EOSTransportManager`** — a Unity Transport layer implementation for use with Netcode for GameObjects
+
+---
+
+## EOSPeer2PeerManager
+
+### Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices.Samples;
+```
+
+### Access
+
+```csharp
+var p2pManager = EOSManager.Instance.GetOrCreateManager<EOSPeer2PeerManager>();
+```
+
+The constructor acquires the `P2PInterface` handle and sets up state tracking.
+
+<Note>
+`EOSPeer2PeerManager` uses the socket name `"CHAT"` and channel `0`. If your game uses additional sockets or channels, implement them directly through the `P2PInterface`.
+</Note>
+
+---
+
+### Data types
+
+```csharp
+public enum messageType
+{
+    textMessage,
+    coordinatesMessage
+}
+
+public struct messageData
+{
+    public messageType type;
+    public string textData;  // Used when type == textMessage
+    public float xPos;       // Used when type == coordinatesMessage
+    public float yPos;
+}
+
+public struct ChatEntry
+{
+    public bool isOwnEntry;
+    public string Message;
+}
+
+public struct ChatWithFriendData
+{
+    public Queue<ChatEntry> ChatLines;
+    public ProductUserId FriendId;
+}
+```
+
+---
+
+### Initialize
+
+```csharp
+public void Initialize()
+```
+
+Subscribes to incoming connection requests and peer connection established notifications. Call this once after the user has connected (has a valid `ProductUserId`).
+
+```csharp
+p2pManager.Initialize();
+```
+
+---
+
+### SendMessage
+
+```csharp
+public void SendMessage(ProductUserId friendId, messageData message)
+```
+
+Sends a typed message to a peer. Only works when the connection state with the peer is `FullyConnected` (after the handshake is complete). Text messages are cached locally in the `ChatDataCache`.
+
+<ParamField path="friendId" type="ProductUserId" required>
+  The `ProductUserId` of the recipient.
+</ParamField>
+
+<ParamField path="message" type="messageData" required>
+  The message to send. Set `type` to `textMessage` and fill `textData` for chat messages, or set `type` to `coordinatesMessage` and fill `xPos`/`yPos` for coordinate messages.
+</ParamField>
+
+```csharp
+p2pManager.SendMessage(peerUserId, new messageData
+{
+    type = messageType.textMessage,
+    textData = "Hello!"
+});
+```
+
+Internally, the message is prefixed with `"t"` (text) or `"m"` (coordinates) and sent using `P2PInterface.SendPacket` with `PacketReliability.ReliableOrdered`.
+
+---
+
+### HandleReceivedMessages
+
+```csharp
+public ProductUserId HandleReceivedMessages()
+```
+
+Polls the P2P Interface for the next available packet. Parses the packet and updates the `ChatDataCache`. Must be called every frame from your `Update` loop.
+
+<ResponseField name="returns" type="ProductUserId">
+  The `ProductUserId` of the peer who sent the message, or `null` if no message was received or the message was a handshake packet.
+</ResponseField>
+
+```csharp
+void Update()
+{
+    ProductUserId sender = p2pManager.HandleReceivedMessages();
+    if (sender != null && sender.IsValid())
+    {
+        p2pManager.GetChatDataCache(out var cache);
+        if (cache.TryGetValue(sender, out var chatData))
+        {
+            // Display chatData.ChatLines
+        }
+    }
+}
+```
+
+---
+
+### GetChatDataCache
+
+```csharp
+public bool GetChatDataCache(out Dictionary<ProductUserId, ChatWithFriendData> ChatDataCache)
+```
+
+Returns the dictionary of cached messages organized by peer `ProductUserId`.
+
+<ResponseField name="returns" type="bool">
+  `true` if the cache has changed since the last call (dirty flag).
+</ResponseField>
+
+---
+
+### GetNATType
+
+```csharp
+public NATType GetNATType()
+```
+
+Returns the locally cached NAT type for the current machine. Returns `NATType.Unknown` if the NAT type has not been queried yet or if the query failed.
+
+<ResponseField name="returns" type="NATType">
+  One of: `Open`, `Moderate`, `Strict`, `Unknown`.
+</ResponseField>
+
+```csharp
+NATType natType = p2pManager.GetNATType();
+Debug.Log("NAT type: " + natType);
+```
+
+---
+
+### SendTrigger
+
+```csharp
+public void SendTrigger(ProductUserId peerId)
+```
+
+Sends a `"ping"` raw packet to the given peer. Useful for keepalive or testing connectivity.
+
+---
+
+### OnLoggedIn / OnLoggedOut
+
+```csharp
+public void OnLoggedIn()   // Queries NAT type and subscribes to connection requests
+public void OnLoggedOut()  // Unsubscribes from connection requests
+```
+
+---
+
+## Connection handshake
+
+`EOSPeer2PeerManager` implements a two-way application-level handshake over the CHAT socket before treating a connection as fully usable:
+
+1. When a connection is established, the initiator sends `"hreq"` (handshake request).
+2. The receiver sends `"hack"` (handshake acknowledgement).
+3. After the handshake exchange, both peers are marked `FullyConnected` and messages can be sent.
+
+This is done internally; your code only needs to call `Initialize()` and `HandleReceivedMessages()`.
+
+---
+
+## Raw P2P Interface usage
+
+For custom packet protocols, use the EOS `P2PInterface` directly:
+
+```csharp
+var p2p = EOSManager.Instance.GetEOSP2PInterface();
+
+// Send a packet
+var socketId = new SocketId { SocketName = "MYGAME" };
+var sendOptions = new SendPacketOptions
+{
+    LocalUserId = EOSManager.Instance.GetProductUserId(),
+    RemoteUserId = remotePeerUserId,
+    SocketId = socketId,
+    AllowDelayedDelivery = true,
+    Channel = 0,
+    Reliability = PacketReliability.ReliableOrdered,
+    Data = new ArraySegment<byte>(Encoding.UTF8.GetBytes("hello"))
+};
+Result result = p2p.SendPacket(ref sendOptions);
+
+// Receive a packet
+var recvOptions = new ReceivePacketOptions
+{
+    LocalUserId = EOSManager.Instance.GetProductUserId(),
+    MaxDataSizeBytes = 4096,
+    RequestedChannel = null  // null receives from all channels
+};
+byte[] buffer = new byte[4096];
+ProductUserId senderId = null;
+SocketId incomingSocket = default;
+p2p.ReceivePacket(ref recvOptions, ref senderId, ref incomingSocket,
+    out byte channel, new ArraySegment<byte>(buffer), out uint bytesWritten);
+```
+
+---
+
+## Channel-based messaging
+
+EOS P2P supports channel numbers (0–255) on each socket. Channels let you multiplex different message types over the same socket without interference:
+
+| Channel | Convention |
+|---------|------------|
+| `0` | General / chat (used by `EOSPeer2PeerManager`) |
+| `0xF` (15) | Session status updates (used by `EOSSessionsManager`) |
+
+When calling `ReceivePacket` with `RequestedChannel = null`, packets from all channels on the socket are returned. Specify a channel number to receive only from that channel.
+
+---
+
+## EOSTransportManager (Netcode for GameObjects)
+
+The plugin includes a Unity Transport implementation (`EOSTransportManager`) that makes EOS P2P available as a network transport for Netcode for GameObjects. This allows you to use the standard NGO API while EOS handles the underlying NAT punch-through and packet delivery.
+
+To use it, add `EOSTransportManager` as the Network Transport on the `NetworkManager` GameObject in your scene. No manual packet management is required; NGO handles message serialization and `EOSTransportManager` routes packets through EOS P2P.
+
+```csharp
+// Example: Start host using EOS transport (configured via Inspector)
+NetworkManager.Singleton.StartHost();
+```
+
+<Note>
+`EOSTransportManager` requires the Netcode for GameObjects package. It is located in the `P2PNetcodeSample` sample directory.
+</Note>

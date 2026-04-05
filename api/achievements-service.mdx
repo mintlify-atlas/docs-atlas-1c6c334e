@@ -1,0 +1,198 @@
+---
+title: "AchievementsService"
+description: "Singleton service that wraps the EOS Achievements Interface with async methods for querying definitions, player progress, icons, and unlocking achievements."
+---
+
+`AchievementsService` is a thread-safe singleton that wraps the EOS Achievements Interface. It automatically queries achievement definitions and player progress on login, and caches the results locally. Icon textures are downloaded from the URLs provided by the EOS backend and cached in memory.
+
+## Namespace
+
+```csharp
+using PlayEveryWare.EpicOnlineServices.Samples;
+```
+
+## Access
+
+```csharp
+AchievementsService.Instance
+```
+
+The instance is lazily created on first access. Because it inherits from `EOSService`, it subscribes to login and logout events automatically once constructed.
+
+<Note>
+`AchievementsService` relies on the Connect interface. Ensure the user has completed a Connect login (has a `ProductUserId`) before calling any achievement methods.
+</Note>
+
+---
+
+## Lifecycle
+
+On login, `AchievementsService` automatically queries achievement definitions and the player's current achievement progress. You do not need to trigger this manually. Subscribe to data updates using the `EOSService` observer pattern.
+
+On logout, all cached data is cleared.
+
+---
+
+## Methods
+
+### CachedAchievements
+
+```csharp
+public IEnumerable<DefinitionV2> CachedAchievements()
+```
+
+Enumerates the locally cached achievement definitions for the game. Returns an empty enumerable if `RefreshAsync()` has not yet completed.
+
+<ResponseField name="returns" type="IEnumerable<DefinitionV2>">
+  All achievement definitions for the product. Each `DefinitionV2` contains the achievement ID, display names (locked and unlocked), descriptions, icon URLs, and stat requirements.
+</ResponseField>
+
+```csharp
+foreach (var achievement in AchievementsService.Instance.CachedAchievements())
+{
+    Debug.Log($"{achievement.AchievementId}: {achievement.LockedDisplayName}");
+}
+```
+
+---
+
+### GetAchievementDefinitionAtIndex
+
+```csharp
+public DefinitionV2 GetAchievementDefinitionAtIndex(int idx)
+```
+
+Returns the achievement definition at the given index in the cached definitions list.
+
+<ParamField path="idx" type="int" required>
+  Zero-based index into the cached definitions list.
+</ParamField>
+
+---
+
+### CachedPlayerAchievements
+
+```csharp
+public IEnumerable<PlayerAchievement> CachedPlayerAchievements(ProductUserId productUserId)
+```
+
+Enumerates the cached achievements for a specific player.
+
+<ParamField path="productUserId" type="ProductUserId" required>
+  The `ProductUserId` of the player whose achievements to enumerate.
+</ParamField>
+
+<ResponseField name="returns" type="IEnumerable<PlayerAchievement>">
+  The set of achievements for the given player. Each `PlayerAchievement` contains the achievement ID, progress (0.0 to 1.0), unlock time, and stat info.
+</ResponseField>
+
+```csharp
+var localUserId = EOSManager.Instance.GetProductUserId();
+foreach (var achievement in AchievementsService.Instance.CachedPlayerAchievements(localUserId))
+{
+    if (achievement.Progress >= 1.0)
+    {
+        Debug.Log($"Unlocked: {achievement.AchievementId}");
+    }
+}
+```
+
+---
+
+### GetAchievementsCount
+
+```csharp
+public static uint GetAchievementsCount()
+```
+
+Returns the number of achievement definitions currently cached by the EOS SDK.
+
+<ResponseField name="returns" type="uint">
+  Count of cached achievement definitions.
+</ResponseField>
+
+---
+
+### UnlockAchievementAsync
+
+```csharp
+public Task<PlayerAchievement> UnlockAchievementAsync(string achievementId)
+```
+
+Unlocks the specified achievement for the currently logged-in user. Returns a `Task` that resolves with the `PlayerAchievement` data on success, or faults with an exception on failure.
+
+<ParamField path="achievementId" type="string" required>
+  The achievement ID as defined in the Developer Portal.
+</ParamField>
+
+<ResponseField name="returns" type="Task<PlayerAchievement>">
+  Awaitable task. On success, contains the `PlayerAchievement` with `Progress = 1.0` and the current `UnlockTime`.
+</ResponseField>
+
+```csharp
+try
+{
+    var achievement = await AchievementsService.Instance.UnlockAchievementAsync("FIRST_WIN");
+    Debug.Log("Unlocked: " + achievement.DisplayName);
+}
+catch (Exception ex)
+{
+    Debug.LogError("Failed to unlock achievement: " + ex.Message);
+}
+```
+
+---
+
+### GetAchievementUnlockedIconTexture
+
+```csharp
+public async Task<Texture2D> GetAchievementUnlockedIconTexture(string achievementId)
+```
+
+Downloads and returns the icon texture shown when the achievement is unlocked. The result is cached in memory after the first download.
+
+<ParamField path="achievementId" type="string" required>
+  The achievement ID.
+</ParamField>
+
+<ResponseField name="returns" type="Task<Texture2D>">
+  Awaitable task. Returns the icon `Texture2D`, or `null` if the download failed.
+</ResponseField>
+
+---
+
+### GetAchievementLockedIconTexture
+
+```csharp
+public async Task<Texture2D> GetAchievementLockedIconTexture(string achievementId)
+```
+
+Downloads and returns the icon texture shown when the achievement is locked (not yet unlocked).
+
+<ParamField path="achievementId" type="string" required>
+  The achievement ID.
+</ParamField>
+
+<ResponseField name="returns" type="Task<Texture2D>">
+  Awaitable task. Returns the icon `Texture2D`, or `null` if the download failed.
+</ResponseField>
+
+---
+
+## Direct interface access
+
+If you need to work with the EOS Achievements Interface directly, bypass `AchievementsService` and access the interface through the platform:
+
+```csharp
+var achievementsInterface = EOSManager.Instance.GetEOSAchievementInterface();
+// Or:
+var achievementsInterface = EOSManager.Instance.GetEOSPlatformInterface().GetAchievementsInterface();
+```
+
+---
+
+## Relationship to StatsService
+
+`AchievementsService` and `StatsService` are related: when `StatsService.IngestStatAsync()` succeeds, it automatically calls `AchievementsService.Instance.RefreshAsync()` to pick up any achievements that the stat change may have unlocked. You do not need to call the refresh manually after ingesting stats.
+
+See [Stats & Leaderboards](/api/stats-manager) for more on `StatsService`.

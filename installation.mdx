@@ -1,0 +1,102 @@
+---
+title: "Installation"
+description: "Add the EOS Plugin for Unity to your project via UPM tarball or Git URL."
+keywords: ["installation", "upm", "package manager", "tarball", "git url", "unity"]
+---
+
+The plugin is distributed as a Unity Package Manager (UPM) package. There are two installation methods: from a tarball downloaded from GitHub Releases, or directly from a Git URL.
+
+<Note>
+  The plugin targets **Unity 2021.3.16f1** and **EOS SDK 1.19.0.3**. Modestly newer or older versions of Unity may work without changes or with minor tweaks. See [Supported Versions of Unity](https://dev.epicgames.com/docs/epic-online-services/eos-get-started/system-requirements) for details.
+</Note>
+
+<Tabs>
+  <Tab title="UPM tarball">
+    Installing from a tarball is the quickest way to get started. You download a `.tgz` file from GitHub Releases and add it through the Unity Package Manager.
+
+    <Steps>
+      <Step title="Download the tarball">
+        Download the latest `com.playeveryware.eos-[version].tgz` release from the [GitHub Releases page](https://github.com/EOS-Contrib/eos_plugin_for_unity/releases).
+
+        <Warning>
+          Do not create a tarball yourself from the source repository unless you understand how [Git LFS](https://docs.github.com/en/repositories/working-with-files/managing-large-files/configuring-git-large-file-storage) works. The source repository uses Git LFS for binary assets, and a manually created tarball will be missing those files.
+        </Warning>
+      </Step>
+      <Step title="Move the tarball into your project folder">
+        Move the downloaded `.tgz` file into your Unity project's root folder — the same directory that contains your `Assets` folder. Place it outside of `Assets` itself.
+      </Step>
+      <Step title="Open the Package Manager">
+        In the Unity Editor, open the Package Manager via **Window → Package Manager**.
+      </Step>
+      <Step title="Add the package from tarball">
+        Click the **+** button in the top-left corner of the Package Manager window, then select **Add package from tarball**.
+      </Step>
+      <Step title="Select the tarball">
+        Navigate to the directory containing the `.tgz` file, select it, and click **Open**. Unity will install the package.
+      </Step>
+      <Step title="Import samples">
+        After installation completes, [import the sample scenes](/samples) from the Package Manager's **Samples** dropdown.
+      </Step>
+      <Step title="Configure the plugin">
+        Finally, [configure the plugin](/configure-plugin) with your Epic Developer Portal credentials.
+      </Step>
+    </Steps>
+
+    <Tip>
+      For more details, see the [Unity documentation on adding a UPM package via tarball](https://docs.unity3d.com/2021.3/Documentation/Manual/upm-ui-tarball.html).
+    </Tip>
+  </Tab>
+
+  <Tab title="Git URL">
+    Installing from a Git URL lets Unity fetch the package directly from the UPM repository. This makes it easier to update the plugin to a newer release in the future.
+
+    <Steps>
+      <Step title="Install Git and git-lfs">
+        Make sure you have both [Git](https://git-scm.com/) and [git-lfs](https://git-lfs.com/) installed on your system. Git LFS is required because the plugin repository stores binary assets (native SDK libraries) using Git Large File Storage.
+
+        Verify both are available in your terminal:
+
+        ```bash
+        git --version
+        git lfs --version
+        ```
+      </Step>
+      <Step title="Open the Package Manager">
+        In the Unity Editor, open the Package Manager via **Window → Package Manager**.
+      </Step>
+      <Step title="Add package from Git URL">
+        Click the **+** button in the top-left corner of the Package Manager window, then select **Add package from Git URL**.
+      </Step>
+      <Step title="Enter the repository URL">
+        Paste in the following URL and click **Add**:
+
+        ```text
+        git@github.com:EOS-Contrib/eos_plugin_for_unity_upm.git
+        ```
+
+        Unity will clone the repository and install the package. This may take a moment depending on your connection speed.
+      </Step>
+      <Step title="Import samples">
+        After installation completes, [import the sample scenes](/samples) from the Package Manager's **Samples** dropdown.
+      </Step>
+      <Step title="Configure the plugin">
+        Finally, [configure the plugin](/configure-plugin) with your Epic Developer Portal credentials.
+      </Step>
+    </Steps>
+
+    <Tip>
+      For more details, see the [Unity documentation on adding a UPM package via Git URL](https://docs.unity3d.com/2021.3/Documentation/Manual/upm-ui-giturl.html).
+    </Tip>
+  </Tab>
+</Tabs>
+
+## After installation
+
+Once the plugin is installed, you need to do two things before you can run any EOS features:
+
+1. **Import samples** — the sample scenes and manager scripts are not included by default. Import them via the Package Manager's **Samples** tab. See [Sample Scenes](/samples) for instructions.
+2. **Configure the plugin** — enter your Product ID, Sandbox ID, Deployment ID, Client ID, and Client Secret from the Epic Developer Portal. See [Configure the Plugin](/configure-plugin) for instructions.
+
+<Note>
+  The sample scenes already have working configuration values set so you can experiment with EOS features immediately after importing them.
+</Note>

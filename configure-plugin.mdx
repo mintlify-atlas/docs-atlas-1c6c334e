@@ -1,0 +1,101 @@
+---
+title: "Configure the Plugin"
+description: "Connect your Epic Developer Portal credentials to the EOS Plugin for Unity."
+keywords: ["configuration", "eos configuration", "product id", "sandbox id", "deployment id", "client id", "client secret", "encryption key"]
+---
+
+Before the plugin can communicate with Epic Online Services, you need to provide it with credentials from your product on the [Epic Games Developer Portal](https://dev.epicgames.com/portal/). This page walks you through the full configuration process.
+
+<Note>
+  If you haven't set up a product on the Epic Developer Portal yet, read Epic's [getting started guide](https://dev.epicgames.com/docs/epic-account-services/getting-started) to create a Product, Client Policy, Client, and Application before continuing.
+</Note>
+
+## Open the EOS Configuration window
+
+In the Unity Editor menu bar, go to **EOS Plugin → EOS Configuration**.
+
+This opens the EOS Configuration editor window where you'll enter all of your product credentials.
+
+## Set your product credentials
+
+In the [Epic Developer Portal](https://dev.epicgames.com/portal/), navigate to your game's **Product Settings** page. Copy each of the values below and paste them into the matching field in the EOS Configuration window.
+
+| Field | Where to find it |
+|---|---|
+| **ProductName** | The display name of your product |
+| **ProductID** | Product Settings → Product ID |
+| **SandboxID** | Product Settings → Sandboxes → your sandbox |
+| **DeploymentID** | Product Settings → Deployments → your deployment |
+| **ClientSecret** | Product Settings → Clients → your client |
+| **ClientID** | Product Settings → Clients → your client |
+
+<Tip>
+  For detailed documentation on each identifier, see Epic's guide on [Creating the Platform Interface](https://dev.epicgames.com/docs/game-services/eos-platform-interface#creating-the-platform-interface).
+</Tip>
+
+<Note>
+  It's recommended to use your **Dev** Sandbox and **Dev Deployment** during initial setup. If your game is later launched through the Epic Games Store, the launcher will pass `-epicsandboxid` and `-epicdeploymentid` arguments, which the plugin will use automatically instead of your configured values.
+</Note>
+
+## Set the remaining fields
+
+### ProductVersion
+
+`ProductVersion` is a free-form numeric field. You can use any version number that makes sense for your game (for example, `1.0`).
+
+<Warning>
+  The `ProductVersion` field must not be left empty. Leaving it blank will cause an "Invalid Parameters" error during EOS SDK initialization. If you see that error in the Unity logs, check that this field has a value.
+</Warning>
+
+### EncryptionKey
+
+`EncryptionKey` is used to encrypt files uploaded to **Player Data Storage** and **Title Storage**. This value must be consistent — use the same key whenever you upload or download files from these storages, or you won't be able to decrypt previously stored data.
+
+The Encryption Key is generated automatically when you create a set of Client Credentials in the Developer Portal. To view, regenerate, or set a specific value, click the **Key** button next to the client credentials in the portal.
+
+<Note>
+  For more information on how the Encryption Key is used, see Epic's [Title Storage Interface documentation](https://dev.epicgames.com/docs/game-services/title-storage).
+</Note>
+
+## Save the configuration
+
+Click **Save All Changes** to write the configuration to disk. The plugin will use these values the next time EOS is initialized.
+
+## Add EOS to your game scenes
+
+To use EOS features in your Unity scenes, you need to add the `EOSManager` to each scene. There are two ways to do this.
+
+<Steps>
+  <Step title="Open the Runtime folder">
+    In the Unity **Project** window, navigate to **Packages/Epic Online Services for Unity/Runtime**.
+  </Step>
+  <Step title="Add the EOS manager to your scene">
+    Choose one of the following approaches:
+
+    **Option A: Use the Singletons prefab (recommended)**
+
+    Drag the `Singletons.prefab` into your scene. This prefab already has `EOSManager.cs` attached and configured.
+
+    **Option B: Attach the script directly**
+
+    Attach `EOSManager.cs` to any GameObject in your scene. The script calls into the EOS SDK during `OnAwake()` using the configuration you saved above.
+
+    <Note>
+      `EOSManager` marks its GameObject as `DontDestroyOnLoad`, so it persists between scenes. If a second `EOSManager` is created during scene navigation, the original instance is kept and the new instance disables itself automatically.
+    </Note>
+  </Step>
+</Steps>
+
+<Tip>
+  The included [sample scenes](/samples) already have `EOSManager` configured. Open a sample scene and press Play to verify your credentials are working before integrating EOS into your own scenes.
+</Tip>
+
+## Verify the configuration
+
+The quickest way to verify your configuration is to open the **Lobbies** sample scene and press Play. If EOS initializes correctly, the login screen will appear. Log in and create a lobby to confirm end-to-end connectivity.
+
+If you see an "Invalid Parameters" error in the Unity console, open **EOS Plugin → EOS Configuration** and confirm:
+
+- All required fields (ProductName, ProductID, SandboxID, DeploymentID, ClientSecret, ClientID) are filled in.
+- `ProductVersion` is not empty.
+- The values match exactly what's shown in your Epic Developer Portal **Product Settings** page.

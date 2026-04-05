@@ -1,0 +1,360 @@
+---
+title: "EOSManager"
+description: "Core MonoBehaviour that manages EOS SDK initialization, lifecycle, and access to all sub-managers and interfaces."
+---
+
+`EOSManager` is a `MonoBehaviour` that owns the lifetime of the EOS SDK within a Unity scene. It initializes the platform interface on `Awake`, ticks it every `Update`, and shuts it down when the application quits. It exposes the inner `EOSSingleton` class through a static `Instance` property, which is the primary entry point for all EOS operations.
+
+## Adding EOSManager to your scene
+
+<Steps>
+  <Step title="Add the prefab">
+    Drag the **Singletons** prefab (found in `com.playeveryware.eos/Runtime/Prefabs/`) into your first scene. The prefab includes `EOSManager` pre-configured with `DontDestroyOnLoad`.
+  </Step>
+  <Step title="Or add the component directly">
+    Attach `EOSManager.cs` to any GameObject in your first scene. EOSManager calls `DontDestroyOnLoad(gameObject)` on itself during `Awake`, so it persists across scene loads. A second instance will disable itself automatically if one already exists.
+  </Step>
+</Steps>
+
+<Note>
+Only one `EOSManager` should exist at a time. If a second instance is created (for example, when reloading the first scene), it detects the existing instance and disables itself without performing any work.
+</Note>
+
+## Accessing EOSManager
+
+All methods live on the `EOSSingleton` inner class, accessed through the static `Instance` property:
+
+```csharp
+EOSManager.Instance.StartPersistentLogin(callbackInfo => {
+    Debug.Log("Login result: " + callbackInfo.ResultCode);
+});
+```
+
+## Lifecycle behavior
+
+| Unity event | What EOSManager does |
+|-------------|----------------------|
+| `Awake` | Loads EOS libraries, initializes platform interface, calls `Init()` |
+| `Update` | Calls `Tick()` on the EOS platform interface |
+| `OnApplicationFocus` | Forwards focus state to EOS SDK |
+| `OnApplicationPause` | Forwards pause state to EOS SDK |
+| `Application.quitting` | Calls `OnShutdown()`, logs out all accounts, releases platform interface |
+
+Set `ShouldShutdownOnApplicationQuit = false` to prevent automatic shutdown on quit.
+
+---
+
+## Methods
+
+### StartLoginWithLoginTypeAndToken
+
+```csharp
+public void StartLoginWithLoginTypeAndToken(
+    LoginCredentialType loginType,
+    string id,
+    string token,
+    OnAuthLoginCallback onLoginCallback)
+```
+
+Starts an EOS Auth login using a credential type, id, and token. This is the general-purpose Auth login entry point.
+
+<ParamField path="loginType" type="LoginCredentialType" required>
+  The EOS credential type to use. Common values include `LoginCredentialType.ExchangeCode` (Epic Games Launcher), `LoginCredentialType.AccountPortal` (browser-based), and `LoginCredentialType.PersistentAuth` (cached token).
+</ParamField>
+
+<ParamField path="id" type="string">
+  The user identifier, if required by the credential type. Pass `null` for types that do not use it (such as `ExchangeCode`).
+</ParamField>
+
+<ParamField path="token" type="string">
+  The authentication token, if required by the credential type.
+</ParamField>
+
+<ParamField path="onLoginCallback" type="OnAuthLoginCallback" required>
+  Callback invoked when the login attempt completes. The `LoginCallbackInfo.ResultCode` field indicates success or failure.
+</ParamField>
+
+```csharp
+EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+    LoginCredentialType.AccountPortal,
+    null,
+    null,
+    callbackInfo => {
+        if (callbackInfo.ResultCode == Result.Success)
+        {
+            Debug.Log("Logged in: " + callbackInfo.LocalUserId);
+        }
+    });
+```
+
+---
+
+### StartPersistentLogin
+
+```csharp
+public void StartPersistentLogin(OnAuthLoginCallback onLoginCallback)
+```
+
+Attempts to log in using a previously cached persistent auth token. If the token is invalid or expired, it is deleted before the callback is invoked.
+
+<ParamField path="onLoginCallback" type="OnAuthLoginCallback" required>
+  Callback invoked with the result of the login attempt.
+</ParamField>
+
+```csharp
+EOSManager.Instance.StartPersistentLogin(callbackInfo => {
+    if (callbackInfo.ResultCode == Result.Success)
+    {
+        // Proceed to connect login
+        EOSManager.Instance.StartConnectLoginWithEpicAccount(
+            callbackInfo.LocalUserId, connectResult => { });
+    }
+});
+```
+
+---
+
+### StartConnectLoginWithEpicAccount
+
+```csharp
+public async void StartConnectLoginWithEpicAccount(
+    EpicAccountId epicAccountId,
+    OnConnectLoginCallback onConnectLoginCallback)
+```
+
+Starts a Connect login using the ID token from an already-authenticated Epic Account. Call this after a successful Auth login to obtain a `ProductUserId`.
+
+<ParamField path="epicAccountId" type="EpicAccountId" required>
+  The Epic Account ID returned by a prior successful `StartLoginWithLoginTypeAndToken` call.
+</ParamField>
+
+<ParamField path="onConnectLoginCallback" type="OnConnectLoginCallback" required>
+  Callback invoked with the Connect login result. On success, `LocalUserId` contains the `ProductUserId`.
+</ParamField>
+
+<Note>
+  If `EOSManager.GetUserLoginInfo` is set, this method awaits the delegate to populate `UserLoginInfo` before proceeding. This is required on some platforms (such as Nintendo Switch).
+</Note>
+
+---
+
+### AuthLinkExternalAccountWithContinuanceToken
+
+```csharp
+public void AuthLinkExternalAccountWithContinuanceToken(
+    ContinuanceToken token,
+    LinkAccountFlags linkAccountFlags,
+    OnAuthLinkExternalAccountCallback callback)
+```
+
+Links an external account to an Epic Account using a continuance token received when a login returns `Result.InvalidUser`. Must be called after a prior Auth login succeeded.
+
+<ParamField path="token" type="ContinuanceToken" required>
+  The continuance token from the failed login callback.
+</ParamField>
+
+<ParamField path="linkAccountFlags" type="LinkAccountFlags" required>
+  Flags that control how the account is linked.
+</ParamField>
+
+<ParamField path="callback" type="OnAuthLinkExternalAccountCallback" required>
+  Callback invoked with the result of the link operation.
+</ParamField>
+
+---
+
+### CreateConnectUserWithContinuanceToken
+
+```csharp
+public void CreateConnectUserWithContinuanceToken(
+    ContinuanceToken token,
+    OnCreateConnectUserCallback onCreateUserCallback)
+```
+
+Creates a new Connect user (ProductUserId) using a continuance token received when `Connect.Login` returns `Result.InvalidUser`. This is used for first-time login flows where no Connect user yet exists.
+
+<ParamField path="token" type="ContinuanceToken" required>
+  The continuance token from the Connect login callback.
+</ParamField>
+
+<ParamField path="onCreateUserCallback" type="OnCreateConnectUserCallback" required>
+  Callback invoked when user creation completes. On success, the local `ProductUserId` is set automatically.
+</ParamField>
+
+---
+
+### GetEOSPlatformInterface
+
+```csharp
+public PlatformInterface GetEOSPlatformInterface()
+```
+
+Returns the active EOS `PlatformInterface`. This is the root object for all EOS sub-interfaces.
+
+<ResponseField name="returns" type="PlatformInterface">
+  The active EOS platform interface, or `null` if EOS has not been initialized yet.
+</ResponseField>
+
+```csharp
+var platform = EOSManager.Instance.GetEOSPlatformInterface();
+var stats = platform.GetStatsInterface();
+```
+
+---
+
+### GetOrCreateManager&lt;T&gt;
+
+```csharp
+public T GetOrCreateManager<T>() where T : IEOSSubManager, new()
+```
+
+Returns an existing instance of the given sub-manager type, or creates and registers a new one. Sub-managers that implement `IEOSOnConnectLogin`, `IEOSOnAuthLogin`, or `IEOSOnAuthLogout` are automatically wired into the corresponding events.
+
+<ParamField path="T" type="IEOSSubManager">
+  Any type that implements `IEOSSubManager` and has a default constructor. Examples: `EOSLobbyManager`, `EOSFriendsManager`, `EOSSessionsManager`.
+</ParamField>
+
+<ResponseField name="returns" type="T">
+  The manager instance of type `T`.
+</ResponseField>
+
+```csharp
+var lobbyManager = EOSManager.Instance.GetOrCreateManager<EOSLobbyManager>();
+lobbyManager.CreateLobby(lobbyData, false, result => { });
+```
+
+---
+
+### RemoveManager&lt;T&gt;
+
+```csharp
+public void RemoveManager<T>() where T : IEOSSubManager
+```
+
+Removes a sub-manager from the internal registry and unsubscribes it from login and logout events.
+
+---
+
+### GetCommandLineArgsFromEpicLauncher
+
+```csharp
+public static EpicLauncherArgs GetCommandLineArgsFromEpicLauncher()
+```
+
+Parses command-line arguments provided by the Epic Games Launcher and returns them in a structured form. These arguments are used for ExchangeCode login and sandbox/deployment overrides.
+
+<ResponseField name="returns" type="EpicLauncherArgs">
+  Struct containing fields like `authLogin`, `authPassword`, `authType`, `epicSandboxID`, and `epicDeploymentID`.
+</ResponseField>
+
+```csharp
+var args = EOSManager.GetCommandLineArgsFromEpicLauncher();
+if (!string.IsNullOrEmpty(args.authType))
+{
+    EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+        LoginCredentialType.ExchangeCode,
+        args.authLogin,
+        args.authPassword,
+        callbackInfo => { });
+}
+```
+
+---
+
+### SetLogLevel
+
+```csharp
+public void SetLogLevel(LogCategory Category, LogLevel Level)
+```
+
+Sets the EOS SDK log level for a given category and caches it for later retrieval.
+
+<ParamField path="Category" type="LogCategory" required>
+  The log category to configure, or `LogCategory.AllCategories` to set all categories at once.
+</ParamField>
+
+<ParamField path="Level" type="LogLevel" required>
+  The desired log level. For example, `LogLevel.VeryVerbose`, `LogLevel.Info`, `LogLevel.Warning`, `LogLevel.Off`.
+</ParamField>
+
+---
+
+### GetLogLevel
+
+```csharp
+public LogLevel GetLogLevel(LogCategory Category)
+```
+
+Returns the log level previously set for the given category. Returns `LogLevel.Off` if no level was ever set. Returns `-1` (cast to `LogLevel`) if `AllCategories` is queried and different categories have different levels.
+
+---
+
+### StartLogout
+
+```csharp
+public void StartLogout(EpicAccountId accountId, OnLogoutCallback onLogoutCallback)
+```
+
+Logs out the specified Epic Account ID from the Auth interface and clears the local user ID.
+
+---
+
+### DispatchAsync
+
+```csharp
+public static void DispatchAsync(Action action)
+```
+
+Enqueues an action to be executed on the main Unity thread during the next `Update`. Thread-safe.
+
+---
+
+## Login callback pattern
+
+All login methods use asynchronous callbacks rather than return values:
+
+```csharp
+// Step 1: Auth login with Epic Account
+EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+    LoginCredentialType.AccountPortal,
+    null,
+    null,
+    authResult =>
+    {
+        if (authResult.ResultCode != Result.Success)
+        {
+            Debug.LogError("Auth login failed: " + authResult.ResultCode);
+            return;
+        }
+
+        // Step 2: Connect login to get a ProductUserId
+        EOSManager.Instance.StartConnectLoginWithEpicAccount(
+            authResult.LocalUserId,
+            connectResult =>
+            {
+                if (connectResult.ResultCode == Result.InvalidUser)
+                {
+                    // First-time user: create a Connect account
+                    EOSManager.Instance.CreateConnectUserWithContinuanceToken(
+                        connectResult.ContinuanceToken,
+                        createResult =>
+                        {
+                            Debug.Log("New user created: " + createResult.LocalUserId);
+                        });
+                }
+                else if (connectResult.ResultCode == Result.Success)
+                {
+                    Debug.Log("Connected as: " + connectResult.LocalUserId);
+                }
+            });
+    });
+```
+
+## Application state properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ApplicationIsPaused` | `bool` | True when the application is suspended. |
+| `ApplicationHasFocus` | `bool` | True when the application is the foreground window. |
+| `ApplicationIsConstrained` | `bool` | True when the application is running with reduced resources. |
+| `ShouldShutdownOnApplicationQuit` | `bool` | Controls whether EOS shuts down when the application exits. Default is `true`. |

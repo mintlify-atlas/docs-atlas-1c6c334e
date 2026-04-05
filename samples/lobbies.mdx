@@ -1,0 +1,108 @@
+---
+title: "Lobbies Sample"
+description: "Explore the EOS Lobbies interface with voice chat, presence, Easy Anti-Cheat, and friend invites using the EOSLobbyManager."
+---
+
+The Lobbies sample demonstrates the EOS [Lobbies interface](https://dev.epicgames.com/docs/game-services/lobbies) combined with [voice chat](https://dev.epicgames.com/docs/game-services/voice#voicewithlobbies). The scene works as a waiting-room style lobby where players create or join a lobby, chat with each other over voice, and manage the member roster — all before starting a game session.
+
+<Note>
+This feature does **not** require an Epic Games account. Players authenticate through the Connect interface using any supported identity provider.
+</Note>
+
+## What you can do in this sample
+
+- Create a lobby with configurable settings: player cap, level, join permissions, voice chat, presence, and Easy Anti-Cheat
+- Search for existing lobbies by lobby ID, level, or bucket ID
+- Receive and respond to lobby invites from friends
+- Manage the member roster: kick players, promote a new owner, and mute individual members client-side
+- Use push-to-talk or open-mic voice chat within the lobby
+- View friend presence and send invites from the friends panel
+
+## Prerequisites
+
+| Requirement | Details |
+|---|---|
+| Epic Games account | Not required |
+| Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+| Voice chat | Requires Easy Anti-Cheat to be enabled in the lobby settings |
+
+## Scene walkthrough
+
+<Steps>
+  <Step title="Launch the sample and log in">
+    Open the **Lobbies** sample scene and press **Play**. Log in with your preferred authentication type. The scene opens with three panels: the lobby creation window on the left, the member roster in the center, and the lobby search panel on the right.
+  </Step>
+  <Step title="Create a lobby">
+    Fill in the lobby creation window and click **Create New Lobby**. Only the **Bucket ID** field is required with default settings. The available options are:
+
+    | Option | Description |
+    |---|---|
+    | **Bucket ID** | The identifier used to find this lobby through search |
+    | **Max Players** | Maximum number of players the lobby can hold |
+    | **Level** | Level tag used as a search filter |
+    | **Permission** | **Public** (anyone), **Join via Presence** (friends only), or **Invite Only** |
+    | **Allow Invites** | Whether lobby members can invite other players |
+    | **Presence Enabled** | Associates the lobby with the [Presence system](https://dev.epicgames.com/docs/epic-account-services/eos-presence-interface) |
+    | **RTC Voice Room** | Enables in-lobby voice chat |
+    | **Anti-Cheat Enabled** | Activates Easy Anti-Cheat — kicks cheating players or leaves if the owner is detected cheating |
+
+    Once created, the lobby ID and owner information appear at the top of the roster panel.
+  </Step>
+  <Step title="Manage the member roster">
+    The roster lists every connected player and their voice activity status. As the lobby owner you can:
+
+    - **Mute** — silence a player on your client only (does not affect other members)
+    - **Kick** — remove a player from the lobby
+    - **Promote** — transfer lobby ownership to another member
+
+    The **Is Talking** column lights up when a member is transmitting audio.
+  </Step>
+  <Step title="Use voice chat">
+    If **RTC Voice Room** was enabled during lobby creation, voice chat is active. Toggle **Press to Talk** to switch between open-mic and push-to-talk mode. When push-to-talk is on, select the key to use as the transmit trigger.
+  </Step>
+  <Step title="Search for and join a lobby">
+    Use the right-hand search panel to find existing lobbies:
+
+    - **Lobby ID** — search by the exact lobby ID shown at the top of an active lobby
+    - **Level** — filter by the level tag the host selected
+    - **Bucket ID** — filter by the bucket ID the host entered
+
+    Select a result and click **Join** to enter the lobby.
+  </Step>
+  <Step title="Use the friends panel and invites">
+    Click the **Friends** tab in the upper right to open the friends list. Click **Invite** next to any friend to send them a lobby invitation. Incoming invites appear in the search panel with **Accept** and **Decline** options, along with the inviting player's ID.
+  </Step>
+</Steps>
+
+## Easy Anti-Cheat and voice notes
+
+<Warning>
+Easy Anti-Cheat (EAC) must be properly configured in your project before enabling it in a lobby. If the owner's client is flagged as cheating, the owner is automatically removed from the lobby. See the [Anti-Cheat guide](/guides/anti-cheat) for setup instructions.
+</Warning>
+
+<Note>
+Voice chat with lobbies uses the EOS RTC (Real-Time Communication) interface. It is implemented as an opt-in feature per lobby — players only transmit audio if the lobby was created with **RTC Voice Room** enabled. Voice requires EAC to be active.
+</Note>
+
+## Manager class
+
+Lobby functionality is handled by **`EOSLobbyManager`**. This manager wraps the EOS `LobbyInterface` and provides methods for creating, searching, joining, and managing lobbies, as well as handling voice channel callbacks. Use it as a starting point when integrating lobbies into your own project.
+
+This sample also includes the **`UIFriendsMenu`** component, which surfaces the friends list and invite system across multiple sample scenes.
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Voice guide" icon="microphone" href="/guides/voice">
+    How to configure and enable voice chat with lobbies in your own project.
+  </Card>
+  <Card title="Anti-Cheat guide" icon="lock" href="/guides/anti-cheat">
+    Setting up Easy Anti-Cheat in Unity builds.
+  </Card>
+  <Card title="EOS Lobbies docs" icon="users" href="https://dev.epicgames.com/docs/game-services/lobbies">
+    Full reference for the EOS Lobby interface.
+  </Card>
+  <Card title="EOS Voice docs" icon="volume-high" href="https://dev.epicgames.com/docs/game-services/voice">
+    Voice with Lobbies and Voice with Trusted Server documentation.
+  </Card>
+</CardGroup>

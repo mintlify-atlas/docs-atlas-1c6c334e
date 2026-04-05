@@ -1,0 +1,179 @@
+---
+title: "iOS"
+description: "Set up the EOS Plugin for Unity on iOS, including Xcode configuration, Apple Sign-In integration, and iOS login options."
+---
+
+The EOS Plugin supports iOS builds with account portal and persistent auth login. The Social Overlay is not available on iOS; the Ecom Overlay is supported as of plugin version 4.1.0.
+
+## Prerequisites
+
+- macOS machine with Xcode 10.2.x or later installed
+- Unity with the **iOS Build Support** module installed
+- An Apple Developer account for device signing
+
+## Setup
+
+<Steps>
+  <Step title="Install the iOS Unity module">
+    In Unity Hub, open **Add modules** for your Unity install and select **iOS Build Support**.
+  </Step>
+  <Step title="Import the plugin">
+    Follow the standard plugin import process.
+
+    <Warning>
+    If you download a tarball release on macOS, the file may be converted from `.tgz` to `.tar`. Rename it back to `.tgz` before importing into Unity.
+    </Warning>
+  </Step>
+  <Step title="Configure the plugin">
+    Open **EOS Plugin → EOS Configuration** and enter your EOS credentials. After saving the main config, select the **iOS** button and press **Save All Changes**.
+  </Step>
+  <Step title="Build from Unity">
+    Go to **File → Build Settings**, switch the platform to **iOS**, and build. Unity generates an `.xcodeproj` folder.
+  </Step>
+  <Step title="Open and run in Xcode">
+    Open the `.xcodeproj` from the build folder in Xcode. Follow [Apple's instructions](https://developer.apple.com/documentation/xcode/running-your-app-in-simulator-or-on-a-device) to build and run on a simulator or device.
+
+    If running on a physical device, you may need to [enable developer mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) and set up [automatic signing](https://help.apple.com/xcode/mac/current/#/dev80cc24546).
+  </Step>
+</Steps>
+
+## Authentication on iOS
+
+iOS supports **Account Portal** and **Persistent Auth** only. External Auth (Steam), Exchange Code (EGS), and Dev Auth are not available on iOS.
+
+| Login type | Supported |
+|---|---|
+| Account Portal | Yes |
+| Persistent Auth | Yes |
+| External Auth (Steam) | No |
+| Exchange Code (EGS) | No |
+| Dev Auth | No |
+
+## Apple Sign-In integration
+
+To support Apple ID login alongside EOS, integrate the [Sign In With Apple Unity plugin](https://github.com/lupidan/apple-signin-unity) (also available on the [Unity Asset Store](https://assetstore.unity.com/packages/tools/integration/sign-in-with-apple-unity-plugin-152088)).
+
+### Add the Xcode capability via PostProcessBuild
+
+After the Xcode project is generated, you can automatically add the **Sign In with Apple** capability using a `[PostProcessBuild]` function. Add the following to `EOSOnPostProcessBuild.cs → OnPostprocessBuild()`, along with the `using AppleAuth.Editor` directive:
+
+```csharp
+#if UNITY_2019_3_OR_NEWER
+    proj.ReadFromString(System.IO.File.ReadAllText(projPath));
+    var manager = new ProjectCapabilityManager(
+        projPath,
+        "Entitlements.entitlements",
+        null,
+        proj.GetUnityMainTargetGuid());
+    manager.AddSignInWithAppleWithCompatibility(proj.GetUnityFrameworkTargetGuid());
+    manager.WriteToFile();
+#else
+    var manager = new ProjectCapabilityManager(
+        projectPath,
+        "Entitlements.entitlements",
+        PBXProject.GetUnityTargetName());
+    manager.AddSignInWithAppleWithCompatibility();
+    manager.WriteToFile();
+#endif
+```
+
+<Note>
+For the `using AppleAuth.Editor` directive to compile, add `AppleAuth.asmdef` and `AppleAuth.Editor.asmdef` (included with the plugin) to the **Assembly Definitions Reference** list of the relevant assembly definition.
+</Note>
+
+### Sample Apple Sign-In script
+
+The following script handles the Apple ID login flow and returns a token you can pass to the EOS Connect interface:
+
+```csharp
+using UnityEngine;
+using System.Text;
+using AppleAuth;
+using AppleAuth.Enums;
+using AppleAuth.Interfaces;
+using AppleAuth.Native;
+
+public class AppleExampleScript : MonoBehaviour
+{
+    IAppleAuthManager m_AppleAuthManager;
+    public string Token { get; private set; }
+    public string User { get; private set; }
+    public string Error { get; private set; }
+
+    public void Initialize()
+    {
+        var deserializer = new PayloadDeserializer();
+        m_AppleAuthManager = new AppleAuthManager(deserializer);
+    }
+
+    public void Update()
+    {
+        if (m_AppleAuthManager != null)
+        {
+            m_AppleAuthManager.Update();
+        }
+    }
+
+    public void LoginToApple(System.Action callback)
+    {
+        if (m_AppleAuthManager == null)
+        {
+            Initialize();
+        }
+
+        var loginArgs = new AppleAuthLoginArgs(
+            LoginOptions.IncludeEmail | LoginOptions.IncludeFullName);
+
+        m_AppleAuthManager.LoginWithAppleId(
+            loginArgs,
+            credential =>
+            {
+                var appleIDCredential = credential as IAppleIDCredential;
+                if (appleIDCredential != null)
+                {
+                    var idToken = Encoding.UTF8.GetString(
+                        appleIDCredential.IdentityToken,
+                        0,
+                        appleIDCredential.IdentityToken.Length);
+                    Token = idToken;
+                    User = appleIDCredential.User;
+                    callback?.Invoke();
+                }
+                else
+                {
+                    Error = "Retrieving Apple ID Token failed.";
+                }
+            },
+            error =>
+            {
+                Error = "Retrieving Apple ID Token failed.";
+            }
+        );
+    }
+}
+```
+
+To trigger the login from your UI code, call `LoginToApple()` and then pass the returned token to the EOS Connect interface using `ExternalCredentialType.AppleIdToken`:
+
+```csharp
+private void ConnectAppleId()
+{
+    appleLoginHelper = new AppleExampleScript();
+    appleLoginHelper.LoginToApple(() =>
+    {
+        StartConnectLoginWithToken(
+            ExternalCredentialType.AppleIdToken,
+            appleLoginHelper.Token,
+            appleLoginHelper.User.Remove(31));
+    });
+}
+```
+
+<Note>
+Remember to call `m_AppleAuthManager.Update()` in your `MonoBehaviour.Update()` so that the Apple Auth manager can dispatch its callbacks.
+</Note>
+
+## Known limitations
+
+- **Social Overlay** is not supported on iOS. The Ecom Overlay is supported as of plugin version 4.1.0.
+- The plugin does not support cross-platform builds targeting iOS from non-macOS machines.

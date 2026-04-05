@@ -1,0 +1,99 @@
+---
+title: "Sessions & Matchmaking Sample"
+description: "Learn how to create, manage, and search game sessions using the EOS Sessions interface and EOSSessionsManager."
+---
+
+The Sessions & Matchmaking sample demonstrates the EOS [Sessions interface](https://dev.epicgames.com/docs/game-services/sessions), which lets you create persistent, searchable game sessions that players can find and join. Sessions are distinct from lobbies: they are typically used to represent an active game instance and support richer matchmaking filters.
+
+<Note>
+This feature does **not** require an Epic Games account. Players authenticate through the Connect interface using any supported identity provider.
+</Note>
+
+## What you can do in this sample
+
+- Create a named session with configurable player cap, level, join permissions, and invite settings
+- View all current sessions alongside their status, player counts, and settings
+- Start, end, modify, and leave sessions
+- Search for public sessions by level
+- Toggle Join in Progress, Sanctions enforcement, and Presence integration per session
+
+## Prerequisites
+
+| Requirement | Details |
+|---|---|
+| Epic Games account | Not required |
+| Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+| Developer Portal | No additional configuration needed beyond product credentials |
+
+## Scene walkthrough
+
+<Steps>
+  <Step title="Launch the sample and log in">
+    Open the **Sessions & Matchmaking** sample scene and press **Play**. Log in with your preferred authentication type. The scene opens with a session creation panel on the top left and a current sessions list below it.
+  </Step>
+  <Step title="Create a session">
+    Configure the session in the creation panel and click **Create New Session**. The available options are:
+
+    | Option | Description |
+    |---|---|
+    | **Session Name** | The name used to identify the session |
+    | **Max Players** | Maximum number of connected players |
+    | **Level** | Level tag used as a matchmaking filter |
+    | **Permission** | **Invite Only**, **Join via Presence**, or **Public** |
+    | **Join in Progress** | Whether players can join after the session has started |
+    | **Sanctions** | Whether the [Sanctions interface](https://dev.epicgames.com/docs/game-services/sanctions-interface) is enforced for this session |
+    | **Invites Allowed?** | Whether session members can invite other players |
+    | **Presence** | Associates the session with the [Presence system](https://dev.epicgames.com/docs/epic-account-services/eos-presence-interface) |
+
+    The new session appears immediately in the **Current Sessions** list.
+  </Step>
+  <Step title="Manage a session">
+    Select a session in the **Current Sessions** list. The panel shows:
+
+    | Column | Description |
+    |---|---|
+    | **Name** | The session's name |
+    | **Status** | `Pending`, `In Progress`, or `Ended` |
+    | **Players** | Current connected count vs. maximum |
+    | **Level** | The level tag set during creation |
+    | **JIP** | Whether Join in Progress is enabled |
+    | **Permission** | The join permission setting |
+    | **Invites** | Whether invites are allowed |
+
+    Use the action buttons to manage the session:
+
+    - **Start** — transitions the session status from `Pending` to `In Progress`
+    - **End** — transitions an `In Progress` session to `Ended`
+    - **Modify** — applies any configuration changes made in the creation panel to the selected session
+    - **Leave** — removes you from the session
+  </Step>
+  <Step title="Search for sessions">
+    Enter a level name in the **Search Level** field at the bottom of the panel and press **Search** to find all public sessions with that level tag. Results populate the **Current Sessions** list so you can join them.
+  </Step>
+  <Step title="Use the friends panel">
+    Click the **Friends** tab to open the friends list. You can invite friends to your session directly from there if invites are enabled on the session.
+  </Step>
+</Steps>
+
+## Manager class
+
+Session functionality is handled by **`EOSSessionsManager`**. This manager wraps the EOS `SessionsInterface` and covers session creation, attribute modification, search, join, and leave flows. Use it as a reference when building your own matchmaking system.
+
+This sample also includes the **`UIFriendsMenu`** component for friend list access and session invites.
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Lobbies sample" icon="users" href="/samples/lobbies">
+    Explore the Lobbies sample for a waiting-room style alternative to sessions.
+  </Card>
+  <Card title="Authentication guide" icon="key" href="/guides/authentication">
+    Connect interface login flows for features that don't require an Epic account.
+  </Card>
+  <Card title="EOS Sessions docs" icon="server" href="https://dev.epicgames.com/docs/game-services/sessions">
+    Full reference for the EOS Sessions interface.
+  </Card>
+  <Card title="EOS Sanctions docs" icon="shield" href="https://dev.epicgames.com/docs/game-services/sanctions-interface">
+    How to configure and enforce sanctions for your product.
+  </Card>
+</CardGroup>

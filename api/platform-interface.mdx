@@ -1,0 +1,241 @@
+---
+title: "Platform Interface"
+description: "The root EOS interface that provides access to every EOS sub-interface. Obtained through EOSManager."
+---
+
+The EOS `PlatformInterface` is the root object for all Epic Online Services functionality. It is created and owned by `EOSManager` during initialization. Every EOS sub-interface — Auth, Connect, Achievements, Lobbies, P2P, and so on — is accessed through this object.
+
+## Getting the platform interface
+
+```csharp
+PlatformInterface platform = EOSManager.Instance.GetEOSPlatformInterface();
+```
+
+<Warning>
+`GetEOSPlatformInterface()` returns `null` before `EOSManager` has finished its `Awake`. Do not call it from `Awake` methods that execute before `EOSManager` has initialized.
+</Warning>
+
+The plugin also provides convenience getter methods directly on `EOSManager.Instance` for each interface so you do not have to chain calls through `GetEOSPlatformInterface()` yourself.
+
+---
+
+## Sub-interfaces
+
+### Auth interface
+
+```csharp
+// Direct getter
+Epic.OnlineServices.Auth.AuthInterface authInterface =
+    EOSManager.Instance.GetEOSAuthInterface();
+
+// Or via platform interface
+var authInterface = EOSManager.Instance.GetEOSPlatformInterface().GetAuthInterface();
+```
+
+Used for Epic Account authentication. Provides login, logout, token management, and account linking. All Auth operations use `EpicAccountId`.
+
+---
+
+### Connect interface
+
+```csharp
+Epic.OnlineServices.Connect.ConnectInterface connectInterface =
+    EOSManager.Instance.GetEOSConnectInterface();
+```
+
+Used for cross-platform identity (the Connect layer). Provides `ProductUserId`-based login that works with any supported platform credential type. Required before accessing most game services.
+
+---
+
+### Achievements interface
+
+```csharp
+Epic.OnlineServices.Achievements.AchievementsInterface achievementsInterface =
+    EOSManager.Instance.GetEOSAchievementInterface();
+```
+
+Query achievement definitions, query player achievement progress, and unlock achievements. The plugin wraps this in `AchievementsService`. See [AchievementsService](/api/achievements-service).
+
+---
+
+### Friends interface
+
+```csharp
+Epic.OnlineServices.Friends.FriendsInterface friendsInterface =
+    EOSManager.Instance.GetEOSFriendsInterface();
+```
+
+Query the friends list, send and accept friend invitations, and subscribe to friend status changes. Requires Epic Account authentication. The plugin wraps this in `EOSFriendsManager`. See [EOSFriendsManager](/api/friends-manager).
+
+---
+
+### Lobby interface
+
+```csharp
+Epic.OnlineServices.Lobby.LobbyInterface lobbyInterface =
+    EOSManager.Instance.GetEOSLobbyInterface();
+```
+
+Create, join, leave, search, and modify lobbies. Supports voice chat via RTC rooms. The plugin wraps this in `EOSLobbyManager`. See [EOSLobbyManager](/api/lobbies-manager).
+
+---
+
+### Sessions interface
+
+```csharp
+Epic.OnlineServices.Sessions.SessionsInterface sessionsInterface =
+    EOSManager.Instance.GetEOSSessionsInterface();
+```
+
+Create, search, join, and manage matchmaking sessions. The plugin wraps this in `EOSSessionsManager`. See [EOSSessionsManager](/api/sessions-manager).
+
+---
+
+### Stats interface
+
+```csharp
+Epic.OnlineServices.Stats.StatsInterface statsInterface =
+    EOSManager.Instance.GetEOSStatsInterface();
+```
+
+Ingest and query player statistics. Stats can feed into leaderboards. The plugin wraps this in `StatsService`. See [Stats & Leaderboards](/api/stats-manager).
+
+---
+
+### Leaderboards interface
+
+```csharp
+Epic.OnlineServices.Leaderboards.LeaderboardsInterface leaderboardsInterface =
+    EOSManager.Instance.GetEOSLeaderboardsInterface();
+```
+
+Query leaderboard definitions, ranks, and per-user scores. The plugin wraps this in `EOSLeaderboardManager`. See [Stats & Leaderboards](/api/stats-manager).
+
+---
+
+### P2P interface
+
+```csharp
+Epic.OnlineServices.P2P.P2PInterface p2pInterface =
+    EOSManager.Instance.GetEOSP2PInterface();
+```
+
+Send and receive peer-to-peer packets, manage NAT punch-through, and handle connection requests. The plugin wraps this in `EOSPeer2PeerManager`. See [P2P Networking](/api/p2p-manager).
+
+---
+
+### PlayerDataStorage interface
+
+```csharp
+Epic.OnlineServices.PlayerDataStorage.PlayerDataStorageInterface storageInterface =
+    EOSManager.Instance.GetPlayerDataStorageInterface();
+```
+
+Store and retrieve per-player data files encrypted on EOS servers.
+
+<Warning>
+`GetPlayerDataStorageInterface()` throws an exception if the Encryption Key is not set in the plugin configuration. Configure the key in **EOS Plugin &rarr; EOS Configuration** before using this interface.
+</Warning>
+
+---
+
+### TitleStorage interface
+
+```csharp
+Epic.OnlineServices.TitleStorage.TitleStorageInterface titleStorageInterface =
+    EOSManager.Instance.GetEOSTitleStorageInterface();
+```
+
+Read read-only title data files stored on EOS servers (configuration, game data, and so on).
+
+---
+
+### Ecom interface
+
+```csharp
+Epic.OnlineServices.Ecom.EcomInterface ecomInterface =
+    EOSManager.Instance.GetEOSEcomInterface();
+```
+
+Query and manage the Epic Games Store catalog: offers, entitlements, purchases, and redemption.
+
+---
+
+### UI interface
+
+```csharp
+Epic.OnlineServices.UI.UIInterface uiInterface =
+    EOSManager.Instance.GetEOSUIInterface();
+```
+
+Controls the EOS Social Overlay: toggling the friends panel, configuring the controller button combination, and receiving overlay visibility notifications.
+
+---
+
+### Metrics interface
+
+```csharp
+Epic.OnlineServices.Metrics.MetricsInterface metricsInterface =
+    EOSManager.Instance.GetEOSMetricsInterface();
+```
+
+Report game session metrics to Epic's backend for analytics.
+
+---
+
+### Presence interface
+
+```csharp
+Epic.OnlineServices.Presence.PresenceInterface presenceInterface =
+    EOSManager.Instance.GetEOSPresenceInterface();
+```
+
+Set and query rich presence for Epic Account users, including status, rich text, and join info.
+
+---
+
+### RTC interface
+
+```csharp
+Epic.OnlineServices.RTC.RTCInterface rtcInterface =
+    EOSManager.Instance.GetEOSRTCInterface();
+```
+
+Manage real-time communication sessions (voice chat), typically used in conjunction with Lobby RTC rooms.
+
+---
+
+### Mods interface
+
+```csharp
+Epic.OnlineServices.Mods.ModsInterface modsInterface =
+    EOSManager.Instance.GetEOSModsInterface();
+```
+
+Install, enumerate, and manage mods for a title.
+
+---
+
+### UserInfo interface
+
+```csharp
+Epic.OnlineServices.UserInfo.UserInfoInterface userInfoInterface =
+    EOSManager.Instance.GetEOSUserInfoInterface();
+```
+
+Query display names and other public profile information for Epic Account users.
+
+---
+
+## Ticking
+
+The `PlatformInterface` must be ticked once per frame to process callbacks and drive SDK internal tasks. `EOSManager` does this automatically in `Update`:
+
+```csharp
+void Update()
+{
+    EOSManager.Instance.Tick(); // calls GetEOSPlatformInterface().Tick()
+}
+```
+
+Do not call `PlatformInterface.Tick()` directly if you are using `EOSManager`.

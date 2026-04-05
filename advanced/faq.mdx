@@ -1,0 +1,164 @@
+---
+title: "Frequently Asked Questions"
+description: "Answers to common questions about the EOS Plugin for Unity — configuration, authentication, errors, and platform behavior."
+---
+
+<AccordionGroup>
+  <Accordion title="Why does the plugin fail to work after changing configuration?">
+    The EOS SDK requires initialization at the start of every run. While the native DLL is loaded, Unity does not allow changes to the EOS configuration to take effect. The plugin solves this in the Unity Editor by unloading and reloading the DLL between play sessions, so you can change configuration and re-run without restarting Unity.
+
+    If re-running in the editor after a configuration change leaves the plugin in a broken state, see [Unity-specific plugin behavior](/advanced/dotnet-quirks) for details on how DLL unloading works and the `EOS_DO_NOT_UNLOAD_SDK_ON_SHUTDOWN` define.
+  </Accordion>
+
+  <Accordion title="How do I override sandbox or deployment IDs when publishing on the Epic Games Store?">
+    This is handled through the Epic Game Store integration. The plugin reads sandbox and deployment overrides passed by the Epic Games Launcher via command-line arguments. See the [Epic Game Store guide](/guides/epic-game-store) for details on the override flow.
+  </Accordion>
+
+  <Accordion title="How do I get the Epic username?">
+    It depends on which kind of username you need.
+
+    **Display name** (shown to users in your UI): retrieve it after login using the `EOSUserInfoManager`:
+
+    ```csharp
+    var userInfoManager = EOSManager.Instance.GetOrCreateManager<EOSUserInfoManager>();
+    var userInfo = userInfoManager.GetLocalUserInfo();
+
+    if (userInfo.UserId?.IsValid() == true)
+    {
+        DisplayNameText.text = userInfo.DisplayName;
+    }
+    ```
+
+    **Epic launcher username** (passed on the command line by the Epic Games Launcher):
+
+    ```csharp
+    var epicLauncherArgs = EOSManager.Instance.GetCommandLineArgsFromEpicLauncher();
+    string epicUsername = epicLauncherArgs.epicUsername;
+    ```
+
+    This returns whatever username the Epic Games Launcher passes on the command line when it launches your game.
+  </Accordion>
+
+  <Accordion title="Can a title pass a custom device ID?">
+    Yes. You can provide a custom device ID as long as the value is unique to the device. Pass it through the Connect interface:
+
+    ```csharp
+    private void CreateCustomDeviceID()
+    {
+        var connectInterface = EOSManager.Instance.GetEOSConnectInterface();
+        var options = new Epic.OnlineServices.Connect.CreateDeviceIdOptions()
+        {
+            DeviceModel = CoolMethodThatCreatesAUniqueDeviceID()
+        };
+
+        connectInterface.CreateDeviceId(ref options, null, CreateDeviceCallback);
+    }
+    ```
+
+    Replace `CoolMethodThatCreatesAUniqueDeviceID()` with your own method that generates a stable, device-unique string. See [Epic's CreateDeviceId documentation](https://dev.epicgames.com/docs/api-ref/functions/eos-connect-create-device-id) for the full API reference.
+  </Accordion>
+
+  <Accordion title="Are there alternatives to storing the config file in StreamingAssets?">
+    The short answer is that the config values are less secret than they might appear, and storing them in `StreamingAssets` in plain text is acceptable for most titles.
+
+    The config file must be in `StreamingAssets` because the `GfxPluginNativeRender` native DLL reads it before the Unity runtime has fully started. At that early initialization point, none of the usual Unity mechanisms for reading or protecting files are available.
+
+    **Why the values aren't truly secret:** the client ID and client secret appear in web requests, and the encryption key only prevents Epic from reading data you store via the PlayerDataStorage APIs — it does not need to be kept secret from users.
+
+    If you still want to obfuscate the configuration, two options are available:
+
+    1. **Custom `GfxPluginNativeRender` build** — Pull the repository, open `lib/NativeCode/`, and modify `dllmain.cpp` so that the config values are embedded directly in the native code instead of being read from the JSON file. Modify the `UnityPluginLoad` function near the call to `eos_config_from_json_value`.
+
+    2. **Side-loaded `EOSGenerated.dll`** — Add a DLL named `EOSGenerated.dll` that exports a function called `GetConfigAsJSONString()`. The `GfxPluginNativeRender` will call this function to retrieve configuration values, allowing you to control how and where they are stored. Note that anyone who can modify or replace the DLL can still change the configuration values.
+  </Accordion>
+
+  <Accordion title="Why does the demo scene fail to load?">
+    The EOS Plugin ships with a standard sample pack and several optional extra packs. If a scene does not load, check the following:
+
+    1. **Import the relevant sample pack.** Open the Package Manager (**Window → Package Manager**), select the EOS Plugin, and import any extra sample packs the scene belongs to.
+    2. **Add the scene to Build Settings.** Go to **File → Build Settings** and verify the scene is listed and checked. Scenes that are not in the Build Settings cannot be loaded at runtime.
+  </Accordion>
+
+  <Accordion title="What is the correct way to log into the Epic Games Store?">
+    When your game is launched through the Epic Games Launcher on Windows, macOS, or Linux, use the **Exchange Code** login method. The launcher passes an exchange code on the command line, which you retrieve with `GetCommandLineArgsFromEpicLauncher()`:
+
+    ```csharp
+    EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+        loginType,
+        null, // UserID parameter is unused for Exchange Code login
+        EOSManager.Instance.GetCommandLineArgsFromEpicLauncher().authPassword, // The exchange code
+        StartLoginWithLoginTypeAndTokenCallback);
+    ```
+
+    The `authPassword` field contains the exchange code. The `null` for the user ID parameter is intentional — Exchange Code login does not use it.
+  </Accordion>
+
+  <Accordion title="Do I or my players need an Epic Games Account?">
+    **As a developer:** Yes. You need an Epic Games account to access the [EOS Developer Portal](https://dev.epicgames.com/portal) and manage your product, clients, sandboxes, and deployments.
+
+    **As a player:** Not necessarily. The EOS Connect interface supports a range of identity providers (Steam, Apple, Discord, device ID, and others), which means players do not need an Epic Games Account to use EOS features in your game. The specific login methods available vary by platform. See the [Authentication guide](/guides/authentication) for details on which login types are supported on each platform.
+  </Accordion>
+
+  <Accordion title="What does the DllNotFoundException error mean?">
+    A `DllNotFoundException` at startup almost always means the native EOS SDK binary files were not properly downloaded from Git LFS. This most commonly happens when the package was added via **Git URL** in the Package Manager, because Git LFS files are not automatically fetched in that flow.
+
+    To resolve it, do one of the following:
+
+    - **Initialize Git LFS on the package folder.** Open a terminal, navigate to the package directory, and run:
+
+      ```bash
+      git lfs install
+      git lfs pull
+      ```
+
+    - **Switch to the tarball installation method.** Download the `.tgz` release from the [GitHub releases page](https://github.com/EOS-Contrib/eos_plugin_for_unity/releases) and add it via **Add Package From disk…** in the Package Manager. The tarball includes all binary files directly.
+  </Accordion>
+
+  <Accordion title="Why am I getting overlay errors?">
+    Overlay errors at runtime are most commonly caused by the Epic Games Overlay not being installed or the bootstrapper not running. Fix this in two steps:
+
+    1. Install the [Epic Games Store](https://store.epicgames.com/) application, which installs the overlay.
+    2. Before launching your game executable, run the `EOSBootstrapper.exe` that is generated alongside your build. The bootstrapper configures the overlay injection before your game starts.
+  </Accordion>
+
+  <Accordion title="Missing native libraries?">
+    Some native functionality — particularly for platform-specific features — requires libraries that are not built automatically. To build them:
+
+    **Using the plugin tool:** In the Unity menu, go to **EOS Plugin → Advanced → Build Library → [Target Platform]** and select the platform you need.
+
+    **Manual build:** Navigate to `lib/NativeCode/` in the plugin folder, find the subdirectory for your target platform, and either build the `.sln` file with Visual Studio or run the `makefile` with `make`.
+  </Accordion>
+
+  <Accordion title="How do I debug the native DLL?">
+    To debug the native EOS DLL, follow these steps:
+
+    <Steps>
+      <Step title="Get the EOS sample source code">
+        Check out the EOS Plugin repository so you have access to the native source.
+      </Step>
+      <Step title="Set the build configuration to Debug">
+        In Visual Studio, switch the solution configuration from `Release` to `Debug`.
+      </Step>
+      <Step title="Enable the attach dialog">
+        Set the preprocessor define `SHOW_DIALOG_BOX_ON_WARN` to `1` in the native project. This causes a dialog box to appear at startup, giving you time to attach the debugger before execution continues.
+      </Step>
+      <Step title="Build the Visual Studio project">
+        Build the native project to produce a debug-configured DLL.
+      </Step>
+      <Step title="Copy the DLL to your exported build">
+        Replace the native DLL in your Unity-exported build with the debug DLL you just built.
+      </Step>
+      <Step title="Launch and attach">
+        Launch the exported application. When the dialog box appears, switch to Visual Studio and attach to the process (**Debug → Attach to Process…**), then dismiss the dialog to continue execution with the debugger attached.
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="How do I disable the overlay?">
+    Open the **EOS Configuration Editor** window in Unity (**EOS Plugin → EOS Configuration**). In the **Platform Flags** list, add `DisableOverlay`. When this flag is present, the Epic Overlay is not initialized at runtime.
+
+    As a side effect, when `DisableOverlay` is set, the `EOSBootstrapper.exe` is not included in Windows builds — there is no overlay to bootstrap.
+
+    The full list of available platform flags is defined in [`PlatformFlags.cs`](https://github.com/EOS-Contrib/eos_plugin_for_unity/blob/development/com.playeveryware.eos/Runtime/EOS_SDK/Generated/Platform/PlatformFlags.cs).
+  </Accordion>
+</AccordionGroup>

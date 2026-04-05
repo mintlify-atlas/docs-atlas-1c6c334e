@@ -1,0 +1,111 @@
+---
+title: "macOS"
+description: "Set up the EOS Plugin for Unity on macOS, including native library builds, Easy Anti-Cheat support, and known platform caveats."
+---
+
+The EOS Plugin supports macOS standalone builds with full Social Overlay and Easy Anti-Cheat (EAC) support.
+
+## Prerequisites
+
+- macOS device
+- Unity with the **Mac Build Support** module installed
+- Xcode (required for native library compilation and running the macOS build)
+
+You can satisfy most environment setup requirements by running the provided setup script from the repository root:
+
+```bash
+./tools/scripts/setup-macos.sh
+```
+
+To set up manually, follow the steps below.
+
+## Native library setup
+
+The macOS build requires native dynamic libraries (`.dylib` files) for:
+
+- Running the plugin inside the Unity Editor
+- Using RTC (microphone / voice) functionality
+
+### Build native libraries
+
+<Tabs>
+  <Tab title="Using the Unity menu">
+    Go to **EOS Plugin → Advanced → Build Libraries → Mac**.
+
+    Before building, ensure the path to `make` is set correctly:
+
+    1. Open **Edit → Preferences → EOS Plugin → Platform Library Build Settings**.
+    2. Set **Make path** to `/usr/bin/make` or `/usr/local/bin/make`.
+  </Tab>
+  <Tab title="Using the command line">
+    Open a terminal at `lib/NativeCode/DynamicLibraryLoaderHelper_macOS/` and run:
+
+    ```bash
+    make install
+    ```
+  </Tab>
+</Tabs>
+
+## Building and running
+
+<Steps>
+  <Step title="Configure the plugin">
+    Open **EOS Plugin → EOS Configuration** and enter your EOS credentials.
+  </Step>
+  <Step title="Switch to macOS platform">
+    Go to **File → Build Settings** and switch the platform to **macOS**.
+  </Step>
+  <Step title="Build">
+    Click **Build** (or **Build And Run**) to produce a `.app` bundle.
+
+    <Warning>
+    On Unity 2021.3.16f1, building while overwriting an existing build can cause unexpected behavior. Delete the previous build folder or perform a clean build before compiling.
+    </Warning>
+  </Step>
+  <Step title="Reload the Unity Editor after config changes">
+    If you modify EOS configuration settings while inside the Unity Editor on Mac, you must restart the Editor for the changes to take effect.
+  </Step>
+</Steps>
+
+## Easy Anti-Cheat on macOS
+
+EAC is supported on macOS as part of the automated build integration. The plugin generates the EAC bootstrapper and integrity configuration as part of the build process.
+
+To enable EAC:
+
+1. Go to **EOS Plugin → Configuration** and check **Use EAC**.
+2. Set the **Path to EAC private key** and **Path to EAC Certificate** to the keys downloaded from the EOS Developer Portal.
+3. Optionally set **Path to EAC splash image** to an 800×450 PNG for the EAC bootstrapper.
+
+See the [Anti-Cheat guide](/guides/anti-cheat) for the full EAC setup walkthrough.
+
+## Apple Sign-In on macOS
+
+To add Apple ID login capability on a macOS build, you need to create an Xcode project from Unity and manually add the capability there:
+
+1. In **Build Settings**, enable **Create Xcode Project**, then build.
+2. In Xcode, navigate to **Your Project → Signing & Capabilities → + (Add capability)** and add **Sign In With Apple**.
+3. Set the **Team** and **Bundle Identifier**.
+4. Build and run from Xcode.
+
+For automated PostProcessBuild approaches, see the [lupidan/apple-signin-unity macOS notes](https://github.com/lupidan/apple-signin-unity/blob/master/docs/macOS_NOTES.md).
+
+## Known issues and caveats
+
+<AccordionGroup>
+  <Accordion title="Editor configuration changes require a restart">
+    After modifying EOS configuration settings inside the Unity Editor on Mac, you must reboot the Editor for the changes to take effect.
+  </Accordion>
+  <Accordion title="Build overwrite causes unexpected behavior (Unity 2021.3.16f1)">
+    On Unity 2021.3.16f1, building to an existing output folder can produce corrupted or inconsistent builds. Always delete the previous build folder before building.
+  </Accordion>
+  <Accordion title="Xcode Address Sanitizer incompatibility">
+    Do not enable the **Address Sanitizer** setting in Xcode when building a macOS project from Unity. This triggers a [known Unity bug](https://issuetracker.unity3d.com/issues/thread-1-deallocation-of-non-allocated-memory-error-appears-when-building-an-xcode-project-with-the-address-sanitizer-setting-enabled) causing deallocation errors at runtime.
+  </Accordion>
+  <Accordion title="Xcode project requires Unity 2021.3.20f1 or later">
+    If you open the generated project in Xcode, use Unity 2021.3.20f1 or later to avoid a build error that affects earlier patch releases.
+  </Accordion>
+  <Accordion title="Windows builds are not supported on Mac">
+    The plugin does not support cross-compiling Windows standalone builds from a macOS host.
+  </Accordion>
+</AccordionGroup>

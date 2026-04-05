@@ -1,0 +1,86 @@
+---
+title: "Achievements Sample"
+description: "Learn how to use the EOS Achievements interface to track, unlock, and display player achievements using the EOSAchievementsManager."
+---
+
+The Achievements sample demonstrates the EOS [Achievements interface](https://dev.epicgames.com/docs/game-services/achievements), which lets you define, track, and unlock achievements tied to player stats. The sample includes two test achievements: one tracking login count and one tied to an arbitrary stat threshold.
+
+<Note>
+This feature does **not** require an Epic Games account. Players authenticate through the Connect interface using any supported identity provider.
+</Note>
+
+## What you can do in this sample
+
+- View all achievements defined for your product, including their locked and unlocked states
+- Inspect per-achievement debug details (display name, description, hidden status, tracked stat)
+- Manually trigger a login-count increment to progress the first achievement
+- Unlock an achievement directly, bypassing stat requirements (useful during development)
+- Refresh achievement data from the EOS backend
+
+## Prerequisites
+
+| Requirement | Details |
+|---|---|
+| Epic Games account | Not required |
+| Login type | Any Connect login (e.g., Dev Auth, Account Portal) |
+| Developer Portal setup | Achievements and Stats must be configured for your product |
+
+<Tip>
+Use **Dev Auth** login for fastest iteration when testing achievements locally in the Unity Editor.
+</Tip>
+
+## Scene walkthrough
+
+<Steps>
+  <Step title="Launch the sample and log in">
+    Open the **Achievements** sample scene and press **Play**. Log in using your preferred authentication type. Once logged in, the scene loads your product's achievement definitions automatically.
+  </Step>
+  <Step title="View achievement data">
+    Two achievement icons appear in the scene:
+
+    - **01** — the login-count achievement
+    - **Max Stat 50** — the stat-threshold achievement
+
+    Click either icon to select it and see its details in the achievement data panel, including the display name, description, hidden flag, and current progress toward the unlock condition.
+
+    Click **Show Achievement** to display full debug details for the selected achievement.
+  </Step>
+  <Step title="Progress the login-count achievement">
+    Click **Increase Login Count** to increment the login counter associated with the first achievement. Click **Refresh Data** after incrementing to see the updated progress reflected in the UI.
+  </Step>
+  <Step title="Unlock an achievement">
+    Select an achievement icon, then click **Unlock** to force-unlock it regardless of its current stat progress. This is useful for verifying that unlock handling, notifications, and UI updates are working correctly.
+  </Step>
+  <Step title="Reset or unlock achievements in the Developer Portal">
+    During development you can reset or unlock a specific player's achievements without modifying stats directly.
+
+    1. Log in to the [Epic Developer Portal](https://dev.epicgames.com/portal) and navigate to **[Your Game] → Game Services → Achievements**.
+    2. Open **Product User Search** and search for the player by their **Product User ID**. Confirm you have the correct **Deployment** selected — achievement data is not shared across deployments.
+    3. Click **Unlock All** or **Reset All** to update the player's achievement state.
+
+    <Note>
+    This only changes whether an achievement is unlocked. To modify the underlying stat value (for example, the login count), navigate to **[Your Game] → Game Services → Stats** instead and follow the same steps.
+    </Note>
+  </Step>
+</Steps>
+
+## Manager class
+
+Achievement functionality in the plugin is handled by **`EOSAchievementsManager`**. This manager wraps the EOS `AchievementsInterface` and exposes methods to query definitions, query player data, and unlock achievements. It is a good starting point for integrating achievements into your own project.
+
+## Related links
+
+<CardGroup cols={2}>
+  <Card title="Authentication guide" icon="key" href="/guides/authentication">
+    Learn about login types and when to use Connect vs. the Auth interface.
+  </Card>
+  <Card title="EOS Achievements docs" icon="trophy" href="https://dev.epicgames.com/docs/game-services/achievements">
+    Full reference for the EOS Achievements interface on the Epic Developer Portal.
+  </Card>
+  <Card title="EOS Stats docs" icon="chart-bar" href="https://dev.epicgames.com/docs/game-services/eos-stats-interface">
+    Stats power achievement progress tracking. See how to ingest and query stat values.
+  </Card>
+  <Card title="Leaderboards & Stats sample" icon="list-ol" href="/samples/leaderboards-stats">
+    The Leaderboards sample also demonstrates stat ingestion in a live scene.
+  </Card>
+</CardGroup>

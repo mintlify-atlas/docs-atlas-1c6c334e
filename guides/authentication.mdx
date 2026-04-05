@@ -1,0 +1,288 @@
+---
+title: "Authentication"
+description: "Authenticate players using the EOS Auth and Connect interfaces, covering Account Portal, Persistent Auth, Steam External Auth, Exchange Code, and Connect login flows."
+---
+
+## Overview
+
+The EOS Plugin supports two login interfaces that serve different purposes:
+
+<CardGroup cols={2}>
+  <Card title="Auth Login" icon="user-check">
+    Authorizes an **Epic Account** and related Epic Account Services. Use this when you need access to Epic-specific features like friends, achievements, and the Social Overlay.
+  </Card>
+  <Card title="Connect Login" icon="plug">
+    Connects a **Product User** for a single game (Product ID). Required for all EOS Game Services such as lobbies, sessions, leaderboards, and player data storage.
+  </Card>
+</CardGroup>
+
+<Note>
+  The EOS Platform Interface must be initialized before performing any login. Attach `EOSManager.cs` to an object in your scene to initialize it.
+</Note>
+
+For a detailed breakdown of Auth vs Connect, see Epic's article [A Brief Summary of Auth VS Connect Interfaces](https://dev.epicgames.com/en-US/news/accessing-eos-game-services-with-the-connect-interface#a-brief-summary-of-auth-vs-connect-interfaces).
+
+---
+
+## Auth login types
+
+Auth Login uses the `LoginCredentialType` enum to select the authentication method.
+
+| Credential type | Constant | Description |
+|---|---|---|
+| Account Portal | `EOS_LCT_AccountPortal` | Opens a browser window to log in via Epic Account Portal. Primary login method for desktop. |
+| Persistent Auth | `EOS_LCT_PersistentAuth` | Re-authenticates using a stored refresh token from a previous Account Portal login. |
+| Dev Auth | `EOS_LCT_Developer` | For rapid iteration during development using the EOS Dev Auth Tool. |
+| External Auth | `EOS_LCT_ExternalAuth` | Steam session ticket login. Desktop platforms only. |
+| Exchange Code | `EOS_LCT_ExchangeCode` | Used when the game is launched from the Epic Games Launcher. Desktop platforms only. |
+
+---
+
+## Login flow
+
+The complete login flow starts with an Auth Login attempt and, on success, proceeds to a Connect Login.
+
+**Auth Login branch:**
+
+1. If a Steam token is available, attempt External Auth login.
+   - On success → proceed to Connect Login.
+   - On `InvalidUser` → prompt user to link an Epic Account, then proceed.
+2. If a persistent token is stored, attempt Persistent Auth login.
+   - On failure → delete the local refresh token.
+3. If Exchange Code args are present (Epic Launcher launch), attempt Exchange Code login.
+4. Otherwise, fall back to Account Portal or Dev Auth login.
+
+**Connect Login branch (after Auth Login succeeds):**
+
+1. Attempt Connect Login with the authenticated Epic Account.
+   - On success → login flow complete, game ready.
+   - On `InvalidUser` → no Product User exists yet. Create one with `CreateConnectUserWithContinuanceToken`, then retry Connect Login.
+
+---
+
+## Code examples
+
+### Persistent Auth
+
+`StartPersistentLogin` attempts login with `PersistentAuth` and handles invalid or expired tokens by deleting them before calling back:
+
+```csharp
+public void StartPersistentLogin(OnAuthLoginCallback onLoginCallback)
+{
+    StartLoginWithLoginTypeAndToken(LoginCredentialType.PersistentAuth, null, null, (callbackInfo) =>
+    {
+            // Handle invalid or expired tokens for the caller
+            switch(callbackInfo.ResultCode) {
+                // If the login attempt results in an invalid token, delete the local refresh token
+                case Result.AuthInvalidPlatformToken:
+                case Result.AuthInvalidRefreshToken:
+                    var authInterface = EOSManager.Instance.GetEOSPlatformInterface().GetAuthInterface();
+                    var options = new Epic.OnlineServices.Auth.DeletePersistentAuthOptions();
+                    authInterface.DeletePersistentAuth(ref options, null, (ref DeletePersistentAuthCallbackInfo deletePersistentAuthCallbackInfo) =>
+                    {
+                            onLoginCallback?.Invoke(callbackInfo);
+                    });
+                    return;
+                default:
+                    break;
+            }
+            
+            onLoginCallback?.Invoke(callbackInfo);
+    });
+}
+```
+
+Call it and handle the result:
+
+```csharp
+EOSManager.Instance.StartPersistentLogin((Epic.OnlineServices.Auth.LoginCallbackInfo callbackInfo) =>
+{
+    if (callbackInfo.ResultCode != Epic.OnlineServices.Result.Success) 
+    {
+        // Persistent Login Failed, handle the fail case here
+        return;
+    }
+    else 
+    {
+        // Persistent Login Succeeded
+        StartLoginWithLoginTypeAndTokenCallback(callbackInfo);
+    }
+});
+```
+
+### Account Portal and Dev Auth
+
+These types don't manage stored tokens, so you can call `StartLoginWithLoginTypeAndToken` directly:
+
+```csharp
+EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+    loginType,
+    usernameAsString, // can be null for Account Portal
+    passwordAsString, // can be null for Account Portal
+    StartLoginWithLoginTypeAndTokenCallback);
+```
+
+### Exchange Code (Epic Games Launcher)
+
+Exchange Code login is used when the game is launched through the Epic Games Launcher on Windows, Mac, or Linux. Retrieve the exchange code from the launcher's command-line arguments:
+
+```csharp
+EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+    loginType,
+    null, // Intended for UserID, but is unused for Exchange Code login
+    // The exchange code itself, passed as login token
+    EOSManager.Instance.GetCommandLineArgsFromEpicLauncher().authPassword, 
+    StartLoginWithLoginTypeAndTokenCallback);
+```
+
+### External Auth (Steam)
+
+External Auth is used for Steam session ticket login. Retrieve the Steam ID and session ticket before calling the login:
+
+```csharp
+public void StartLoginWithSteam(EOSManager.OnAuthLoginCallback onLoginCallback)
+{
+    string steamId = GetSteamID();
+    string steamToken = GetSessionTicket();
+    if (steamId == null || steamToken == null)
+    {
+        // Persistent Login Failed, handle the fail case here
+        return;
+    }
+    else
+    {
+        EOSManager.Instance.StartLoginWithLoginTypeAndToken(
+            Epic.OnlineServices.Auth.LoginCredentialType.ExternalAuth,
+            Epic.OnlineServices.ExternalCredentialType.SteamSessionTicket,
+            steamId,
+            steamToken,
+            onLoginCallback);
+    }
+}
+```
+
+---
+
+## Handling Auth Login results
+
+After an Auth Login attempt completes, `StartLoginWithLoginTypeAndTokenCallback` handles the result:
+
+- **`Result.Success`** — Proceed to Connect Login.
+- **`Result.InvalidUser`** — The Steam account logged in successfully but no Epic Account is linked yet. Prompt the user to link one with `AuthLinkExternalAccountWithContinuanceToken`.
+
+```csharp
+public void StartLoginWithLoginTypeAndTokenCallback(LoginCallbackInfo loginCallbackInfo)
+{
+    // Epic Account logged in successfully
+    if (loginCallbackInfo.ResultCode == Epic.OnlineServices.Result.Success)
+    {
+        // Proceed to Connect Login
+        StartConnectLoginWithLoginCallbackInfo(loginCallbackInfo);
+    }
+    
+    // If no Epic Account is linked to Steam account yet
+    else if (loginCallbackInfo.ResultCode == Epic.OnlineServices.Result.InvalidUser)
+    {
+        // Prompts the user to link an Epic account to the Steam account, 
+        // whether by creating a new one or linking an existing one
+        EOSManager.Instance.AuthLinkExternalAccountWithContinuanceToken(
+            loginCallbackInfo.ContinuanceToken, 
+            LinkAccountFlags.NoFlags,
+            (Epic.OnlineServices.Auth.LinkAccountCallbackInfo linkAccountCallbackInfo) =>
+        {
+            
+            if (linkAccountCallbackInfo.ResultCode == Result.Success)
+            {
+                // Proceed to Connect Login
+                StartConnectLoginWithLoginCallbackInfo(loginCallbackInfo);
+            }
+            else
+            {
+                // Epic Account wasn't linked
+                return;
+            } 
+            return;
+        });
+    }
+    else 
+    {
+        // Other fail cases of the external login attempt
+        return; 
+    }
+}
+```
+
+---
+
+## Connect Login
+
+After Auth Login succeeds, call Connect Login to create or resume a Product User session. If the result is `InvalidUser`, there is no Product User for this account yet — create one with `CreateConnectUserWithContinuanceToken` and retry:
+
+```csharp
+private void StartConnectLoginWithLoginCallbackInfo(LoginCallbackInfo loginCallbackInfo)
+{
+    // Attempts Connect Login
+    EOSManager.Instance.StartConnectLoginWithEpicAccount(
+        loginCallbackInfo.LocalUserId, 
+        (Epic.OnlineServices.Connect.LoginCallbackInfo connectLoginCallbackInfo) =>
+    {
+        if (connectLoginCallbackInfo.ResultCode == Result.Success)
+        {
+            // Login flow completed and succeeded
+        }
+        
+        // There is no user created for this game on this Epic Account yet
+        else if (connectLoginCallbackInfo.ResultCode == Result.InvalidUser)
+        {
+            // Ask user if they want to connect; sample assumes they do and creates an user
+            EOSManager.Instance.CreateConnectUserWithContinuanceToken(
+                connectLoginCallbackInfo.ContinuanceToken, 
+                (Epic.OnlineServices.Connect.CreateUserCallbackInfo createUserCallbackInfo) =>
+                {
+                    // Attempts Connect Login again after user created for the account
+                    EOSManager.Instance.StartConnectLoginWithEpicAccount(
+                        loginCallbackInfo.LocalUserId, 
+                        (Epic.OnlineServices.Connect.LoginCallbackInfo retryConnectLoginCallbackInfo) =>
+                        {
+                            if (retryConnectLoginCallbackInfo.ResultCode == Result.Success)
+                            {
+                                // Login flow completed and succeeded
+                            }
+                        });
+                });
+        }
+    });
+}
+```
+
+<Warning>
+  What happens after login (configuring UI, loading scenes, logging) is omitted here for brevity. The full implementations are in `EOSManager.cs` and `UILoginMenu.cs`.
+</Warning>
+
+---
+
+## Platform support
+
+The login types available to you depend on the target platform. See the table below for a quick reference.
+
+| Platform | Account Portal | Persistent Auth | External Auth | Exchange Code | Dev Auth |
+|---|---|---|---|---|---|
+| Windows | ✅ | ✅ | ✅ Steam only | ✅ EGS only | ✅ Dev only |
+| macOS | ✅ | ✅ | ✅ Steam only | ✅ EGS only | ✅ Dev only |
+| Linux | ✅ | ✅ | ✅ Steam only | ✅ EGS only | ✅ Dev only |
+| iOS | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Android | ✅ | ✅ | ❌ | ❌ | ❌ |
+| GDK | ❌ | ❌ | ✅ | ❌ | ❌ |
+| PS4 / PS5 | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Switch | ✅ | ✅ | ✅ First party | ❌ | ❌ |
+
+<Note>
+  Console platforms (GDK, PS4/PS5, Switch) require access to their respective restricted repositories.
+</Note>
+
+---
+
+## Related guides
+
+- [Steam Integration](/guides/steam-integration) — Setting up Steam as an identity provider and obtaining session tickets
+- [Epic Games Store](/guides/epic-game-store) — Exchange Code login and sandbox/deployment overrides
